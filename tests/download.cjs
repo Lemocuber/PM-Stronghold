@@ -32,12 +32,41 @@ const fs=require('node:fs');
         const push=(i,...args)=>media.get(i)(status(...args));
         assert.equal(await p.locator('.dl-options input').count(),0);
         assert.match(await p.locator('.dl-start').textContent(),/789\.9 MB/);
+        assert.equal(await p.locator('.dl-privacy').isVisible(),false);
+        assert.equal(await p.locator('aside').isVisible(),!!q);
         await p.locator('[data-route=proxy]').click();
+        assert.equal(await p.locator('.dl-privacy').isVisible(),true);
         await p.screenshot({path:dir+'/media-'+lang+'.png'});
         await p.locator('.dl-start').click();
         await p.waitForSelector('.dl-switch');
+        const active={source:'proxy',done:370000000,bytesPerSecond:2500000};
+        const eta=value=>p.waitForFunction(v=>document.querySelector('.dl-eta')?.textContent===v,value);
+        await eta('—');
+        push(0,'download',active);
+        await eta('02:48');
+        assert.equal(await p.locator('.dl-speed').textContent(),'2.50 MB/s');
+        assert.equal(await p.locator('.dl-size').textContent(),'370.0 / 789.9 MB');
+        assert.equal(await p.locator('.dl-exit span').textContent(),q?'Return to Party':'后台下载');
+        await p.waitForFunction(()=>document.querySelector('.dl-meter i').offsetWidth>0.46*document.querySelector('.dl-meter').offsetWidth);
+        await p.screenshot({path:dir+'/media-active-'+lang+'.png'});
+        if (!q) {
+          await p.locator('.dl-exit').click();
+          await p.waitForSelector('.pm-media',{state:'detached'});
+          await p.reload();
+          await p.waitForSelector('.dl-head');
+        }
+        push(0,'download',{...active,bytesPerSecond:100000});
+        await eta('1:09:59');
+        assert.equal(await p.locator('.dl-speed').textContent(),'100.0 KB/s');
+        push(0,'download',{...active,bytesPerSecond:0});
+        await eta('—');
+        assert.equal(await p.locator('.dl-speed').textContent(),'—');
         await p.locator('.dl-switch').click();
         await p.waitForSelector('.dl-start');
+        push(0,'choose',active);
+        await p.waitForFunction(()=>document.querySelector('.dl-start').textContent.includes('419.9 MB'));
+        assert.equal(await p.locator('.dl-stats').isVisible(),false);
+        assert.equal(await p.locator('.dl-head b').textContent(),'46%');
         await p.locator('[data-route=direct]').click();
         await p.locator('.dl-start').click();
         await p.waitForSelector('.dl-switch');
@@ -83,7 +112,7 @@ const fs=require('node:fs');
         }
         assert.deepEqual(early,[]);
         assert.deepEqual(errors,[]);
-        console.log('PASS',lang,count,'seats, clean first run, source, pause, retry, ready and voice selection');
+        console.log('PASS',lang,count,'seats, source, speed, ETA, stall, pause, retry, ready and voice selection');
       } finally {for(const p of tabs)await p.close();close();}
     }
   } finally {await b.close();}

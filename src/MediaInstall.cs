@@ -7,8 +7,8 @@ using System.Threading;
 
 namespace Stronghold;
 
-// One installer belongs to a single Desk. Its worker has no Unity or filesystem
-// access. The caller services private file reads and writes on the main thread.
+// The worker has no Unity or filesystem access. The mod services private
+// reads and writes on the main thread throughout its lifetime.
 internal sealed class MediaInstall : IDisposable
 {
     internal const string Marker="complete.txt";
@@ -28,6 +28,7 @@ internal sealed class MediaInstall : IDisposable
         internal string Stage,Error;
         internal int Done,Total;
         internal bool Proxy;
+        internal int Percent=>Stage=="ready"?100:Total>0?Math.Min(99,(int)(100L*Done/Total)):0;
     }
     internal volatile State Current=new() { Stage="checking" };
 
@@ -55,6 +56,7 @@ internal sealed class MediaInstall : IDisposable
 
     internal void Check(HashSet<string> files,string marker,bool preferProxy) {
         proxy=preferProxy;
+        done=total=0;
         Report("checking");
         Run(token=>{
             complete.Clear();
@@ -69,14 +71,14 @@ internal sealed class MediaInstall : IDisposable
                 Report("checking");
             }
             Recount();
-            if (total>0) Report("choose");
+            if (done<total) Report("choose");
             else if (marker==Complete) Report("ready");
             else Finish(token);
         });
     }
     private void Recount() {
-        total=Library.Packs.Where(p=>!complete.Contains(p)).Sum(p=>p.Wire);
-        done=0;
+        total=Library.Packs.Sum(p=>p.Wire);
+        done=complete.Sum(p=>p.Wire);
     }
     private void Finish(CancellationToken token) {
         storage(Marker,Encoding.ASCII.GetBytes(Complete),token);
@@ -110,7 +112,7 @@ internal sealed class MediaInstall : IDisposable
                             foreach (var pack in part.Where(p=>p.Offset>=need[0].Offset && p.Offset<end)) {
                                 bool skip=complete.Contains(pack);
                                 var data=MediaSource.Read(stream,pack,token,n=>{
-                                    if (!skip && n+committed-done>=65536) { done=committed+n; Report("download"); }
+                                    if (!skip && n+committed-done>=16384) { done=committed+n; Report("download"); }
                                 });
                                 if (skip) continue;
                                 writing=true;
@@ -134,6 +136,7 @@ internal sealed class MediaInstall : IDisposable
                             Report("error",e is InvalidDataException?"integrity":"network");
                             return;
                         }
+                        Report("download");
                         token.WaitHandle.WaitOne(attempts*1000);
                     }
                 }

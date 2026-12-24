@@ -10,6 +10,8 @@ namespace Stronghold;
 public sealed partial class Entry
 {
     private GameObject menu;
+    private TextMeshProUGUI menuLabel;
+    private int menuPercent;
     private bool local, chinese;
     private int menuEpoch;
 
@@ -31,6 +33,7 @@ public sealed partial class Entry
         while (enabled && generation==menuEpoch) {
             yield return null;
             if (!enabled || generation!=menuEpoch) yield break;
+            media.Tick(PartyLink.Now);
             if (MainMenuUIController.Instance==null) {
                 if (local) Stop();
                 ClearMenu();
@@ -65,7 +68,16 @@ public sealed partial class Entry
                 var button=key.GetComponent<Button>();
                 button.targetGraphic=image;
                 button.onClick.AddListener(OpenMenu);
-                Desk.Label(rect,chinese,ModText.For(chinese).T("stronghold.name.menu")+"  ·  F6",28);
+                menuLabel=Desk.Label(rect,chinese,"",28);
+                menuPercent=-2;
+            }
+            var state=media.Install.Current;
+            int percent=state.Stage=="download"?state.Percent:-1;
+            if (menuPercent!=percent) {
+                menuPercent=percent;
+                menuLabel.fontSize=percent<0?28:24;
+                menuLabel.text=ModText.For(chinese).T("stronghold.name.menu")+
+                    (percent<0?"":"  "+percent+"%")+"  ·  F6";
             }
             menu.SetActive(true);
             if (Input.GetKeyDown(KeyCode.F6)) OpenMenu();
@@ -79,7 +91,7 @@ public sealed partial class Entry
         var owner=root=new GameObject("Stronghold command center",typeof(RectTransform));
         try {
             desk=owner.AddComponent<Desk>();
-            desk.Open(chinese,"","",()=>{ if(ReferenceEquals(owner,root)) Stop(); },true);
+            desk.Open(media,chinese,"","",()=>{ if(ReferenceEquals(owner,root)) Stop(); },true);
         } catch (Exception e) { Log.Warning("Command center failed: "+e.GetType().Name); Stop(); }
     }
 }

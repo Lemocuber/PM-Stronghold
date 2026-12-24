@@ -14,6 +14,7 @@ public sealed partial class Entry : IMod
     private Action unregister;
     private GameObject root;
     private Desk desk;
+    private MediaSession media;
 
     public void Init(ModManifest manifest) => Log = new ModLog(manifest);
 
@@ -33,6 +34,12 @@ public sealed partial class Entry : IMod
             unregister = (Action)ModReflect.CallStatic("ProbablyMultiplayer.PartyRegistry","Register",Id,Mode);
             Log.Log("Registered Stronghold with Probably Multiplayer.");
         } catch (Exception e) { Log.Warning("Party registration failed: "+e.GetType().Name); }
+        media=new MediaSession(work=>ModHelper.RunInBackground(Id,work),MediaSource.Fetch,
+            ()=>ModHelper.ListModDataFiles(Id),(path,write)=>{
+                if (write==null) return ModHelper.ReadModDataFileBytes(Id,path);
+                ModHelper.WriteModDataFileBytes(Id,path,write);
+                return null;
+            });
         ModHelper.StartCoroutine(Id,MenuLoop());
         StartLocalChecks();
     }
@@ -60,7 +67,7 @@ public sealed partial class Entry : IMod
             if (!enabled || lang is not ("en" or "zh")) throw new InvalidOperationException();
             owner = root = new GameObject("Stronghold",typeof(RectTransform));
             desk = owner.AddComponent<Desk>();
-            desk.Open(lang=="zh",name.Length>0 ? name : fallback,Field("code"),Fail);
+            desk.Open(media,lang=="zh",name.Length>0 ? name : fallback,Field("code"),Fail);
             capture(owner);
             if (ReferenceEquals(root,owner)) desk.Connect(Field("endpoint"),validate,Field("roundId"),Field("ticket"));
         } catch (Exception e) {
@@ -87,6 +94,10 @@ public sealed partial class Entry : IMod
         enabled = false;
         ClearMenu();
         try { unregister?.Invoke(); }
-        finally { unregister = null; Stop(); }
+        finally {
+            unregister = null;
+            try { Stop(); }
+            finally { media?.Dispose(); media=null; }
+        }
     }
 }

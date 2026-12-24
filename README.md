@@ -26,13 +26,16 @@ code and test fixtures. Playing through PM requires the installed PM mod.
 3. Press **F6** on the main menu or enter Stronghold from PM Parties. On first
    use choose **GitHub direct** or **gh-proxy.com** and start the download.
    The proxy is optional and can see your IP address and requested files.
-   Keep Stronghold open during the download. You can pause, switch
-   sources, or leave and resume later. Completed packs are kept.
+   Press **F6** again to download in the background while the game runs.
+   The main-menu button shows progress. Reopen it to see speed and time left,
+   or **Pause** to switch sources. If you quit the game, resume from the
+   verified packs next time.
 4. **F6** also opens the command center for loadouts, records, guides and settings.
    After installation it works offline. Switch between English and Chinese
    voices in audio settings or choose a voice language per operator.
 5. On a PM route offering Stronghold, ready up in the Party. The preparation
-   screen shows each member's progress. Wait for everyone or return to the Party.
+   screen shows each member's progress. Returning to the Party releases your
+   seat and lets an active download continue in the background.
    In match setup, anyone can suggest a revision or difficulty. Changes require
    unanimous approval and reset confirmations. Solo can also use co-op rules with
    one seat. Press Start or Ready up.
@@ -195,11 +198,12 @@ a matching plan digest and a new client. Upload the parts with
   for the candidate mod directory. `-ContentRoot` tests the compiled media reader.
   Use `-Party` on the small installed mod directory for a loopback match in Mono.
 - Add `-Downloads` to `tests/loader.ps1` to verify all local release parts,
-  corruption, retry, resume, cache reuse and repair in Mono. The separate
+  background transfers, rate estimates, corruption, retry, resume, cache reuse
+  and repair in Mono. The separate
   `tests/download.ps1` checks an actual scene pack through both public HTTPS
   routes using the built DLL and Windows .NET.
 - `node tests/download.cjs` checks both languages, the Party wait screen,
-  source selection, pause and retry in muted Chromium with simulated loader
+  speed, ETA, reopening, source selection, pause and retry in muted Chromium with simulated loader
   messages and a local Party service.
 - `tests/installed.ps1` compares all six client files with a local install.
   `tests/installer.ps1` exercises the optional developer helper with temporary

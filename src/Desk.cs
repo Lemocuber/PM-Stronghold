@@ -46,8 +46,9 @@ public sealed partial class Desk : MonoBehaviour
         return item;
     }
 
-    internal void Open(bool zh,string name,string code,Action done,bool offline=false)
+    internal void Open(MediaSession session,bool zh,string name,string code,Action done,bool offline=false)
     {
+        media=session;
         finish=done;
         local=offline;
         ui=ModText.For(zh);
@@ -80,9 +81,9 @@ public sealed partial class Desk : MonoBehaviour
             texture=new Texture2D(Surface.Width,Surface.Height,TextureFormat.BGRA32,false);
             view.texture=texture;
             prefs=ReadPreferences();
-            CheckMedia(offline && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
+            media.Open(offline && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
             host=new PageHost(new {type="boot",media=true,offline,lang=zh?"zh":"en",name,code,prefs},
-                ReadMedia,Worker);
+                media.Read,Worker);
             surface=new Surface();
             surface.Open(host.Url,Paint);
         } catch (Exception e) {
@@ -210,7 +211,6 @@ public sealed partial class Desk : MonoBehaviour
     {
         if (closed || failed) return;
         failed=true;
-        CancelLoads();
         surface?.Dispose();
         link?.Dispose();
         host?.Dispose();
@@ -233,7 +233,9 @@ public sealed partial class Desk : MonoBehaviour
                 if (now>=deadline) finish?.Invoke();
                 return;
             }
-            bool waiting=preparing && !mounted && (local?media.Current.Stage!="ready":!gameStarted);
+            // A long download can outlive the initial browser deadline. Keep
+            // waiting until ReportMedia gives the renderer a fresh deadline.
+            bool waiting=preparing && !mounted && (local?shown?.Stage!="ready":!gameStarted);
             if (surface.Failed || host.Failed || (!mounted && !waiting || leaving) && now>deadline ||
                 (mounted || preparing) && now-Math.Max(opened,host.LastSync)>30000) {
                 if (host.Failed) {
@@ -243,7 +245,6 @@ public sealed partial class Desk : MonoBehaviour
                 Entry.Log.Warning("View or connection timed out.");
                 Fail();return;
             }
-            LoadOne();
             ReportMedia(now);
             while (host.Actions.TryDequeue(out var action)) {
                 FromBrowser(action);
@@ -265,7 +266,6 @@ public sealed partial class Desk : MonoBehaviour
     {
         if (closed) return;
         closed=true;
-        CancelLoads();
         finish=null;
         if (host!=null) while (host.Actions.TryDequeue(out var p)) if ((string)p["type"]=="save") FromBrowser(p);
         Save();

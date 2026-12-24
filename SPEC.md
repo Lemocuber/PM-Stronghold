@@ -18,6 +18,13 @@ the resource, writes through ModHelper, then verifies the saved bytes.
 It keeps completed packs across cancellation. A retry asks for the missing byte
 range and accepts an intact full response if the host ignores Range.
 
+The enabled mod owns one download. Closing F6 or leaving a Party keeps
+it running. Reopening the view attaches to the active transfer. Pause,
+disabling the mod or quitting the game stops it. The percentage includes
+previously verified packs. The main-menu button shows it during a download.
+The view estimates time left from up to eight seconds of progress, including
+verification and storage time. Speed and time left stay on this device.
+
 The client requires all 351 packs across 25 release parts, including English
 and Chinese voices. The 31,626 media paths exclude other operator dubs and
 121 PNG copies where the local asset manifest selects an existing WebP.
@@ -26,7 +33,8 @@ voice settings control playback only. Chinese covers missing English lines.
 
 The cache lives in private mod data under `Media/media-v0.4.2-1`. A clean
 launch checks the completion record and filenames. Incomplete installations
-resume after a background integrity check. Shift+F6 forces that check.
+resume after a background integrity check. Shift+F6 forces that check
+when no download or check is active.
 The loader handles at most one pack operation per frame. An individual
 pack is checked again when read into the 64 MiB per-view cache. Failed reads
 invalidate the completion record for the next launch.

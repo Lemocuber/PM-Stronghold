@@ -8,18 +8,20 @@ the game's Windows Mono runtime, Node.js 24 and muted Chromium.
 | Area | Observed result |
 | --- | --- |
 | Client | Six files in an 11.6 MB ZIP. No Content folder or nested ZIP. The game accepted only network and Steam capabilities. |
-| Loader | The staged folder took 1.44 seconds to fingerprint and 0.50 seconds to scan in a standalone Mono process. The earlier bundled folder took 29.18 seconds to fingerprint. These are isolated measurements, excluding game startup. |
+| Loader | The staged folder took 1.30 seconds to fingerprint and 0.43 seconds to scan in a standalone Mono process. The earlier bundled folder took 29.18 seconds to fingerprint. These are isolated measurements, excluding game startup. |
 | Transfer | 31,626 original paths in 351 packs and 25 release parts. Verified encoded, decoded and original digests. The full transfer with both voice languages is 789,890,627 bytes. |
 | Mono worker | Exercised all local parts with simulated private storage. Detected corruption in the second pack, retried, switched source, resumed from the first verified pack, reused the complete cache and repaired one missing English voice pack. Read sample browser and game resources from the staged cache. |
-| Browser | Simulated progress in a two-seat English Party and the Chinese command center. Tested source switching, errors, retry, waiting for the last seat, and switching voices without another download. Neither view requested media before preparation. Tested voice overrides and Chinese fallback. |
+| Background download | Ran the mod's frame pump in Mono with simulated private storage and no browser. Paused, resumed and reattached during a two-pack transfer. Verified one request, both writes on the main thread, and rate sampling across stalls and retries. |
+| Browser | Simulated progress in a two-seat English Party and the Chinese command center. Tested speed, ETA, a stall, closing and reopening the local view, source switching, errors, retry, waiting for the last seat, and switching voices without another download. Neither view requested media before preparation. Tested voice overrides and Chinese fallback. |
 | Local matches | Selected all six revisions. Four Chinese clients voted, entered the briefing and handled an individual exit. The compiled transport entered and left a local match. A Windows TLS fixture tested certificate acceptance and rejection. |
 | Service | The packaged server passed 13 tests, a two-seat smoke match and clean shutdown. Covered preparation timeout, control loss, progress and departure while waiting. Separate integration checks passed for one and four seats. |
 | Packaging | Verified the public catalog and source file selection. A temporary development installation with text fixtures tested clean setup, update and backup. |
 
-The game and Steam were closed for these checks. The standalone Mono runner
+These checks ran outside the game. The standalone Mono runner
 does not initialize Unity's TLS provider. Use `tests/download.ps1` for a live
-HTTPS check on Windows .NET. Verify the actual first download, cancellation,
-cached launch and interactive performance in the game before Workshop release.
+HTTPS check on Windows .NET. Verify the actual first download, F6 close and
+reopen, cancellation, cached launch and interactive performance in the game
+before Workshop release.
 Neither a local nor a desktop HTTPS test establishes mainland carrier performance.
 
 ## Earlier bundled prototype
