@@ -30,15 +30,19 @@ code and test fixtures. Playing through PM requires the installed PM mod.
    The main-menu button shows progress. Reopen it to see speed and time left,
    or **Pause** to switch sources. If you quit the game, resume from the
    verified packs next time.
-4. **F6** also opens the command center for loadouts, records, guides and settings.
-   After installation it works offline. Switch between English and Chinese
-   voices in audio settings or choose a voice language per operator.
+4. **F6** opens the seasonal lobby offline. Choose a **Card Operator** at
+   bottom right, prepare a loadout, browse the Protocol Database, or check
+   achievements and records. The version switch changes the local preview.
+   Set English or Chinese voices globally or per operator in audio settings.
 5. On a PM route offering Stronghold, ready up in the Party. The preparation
    screen shows each member's progress. Returning to the Party releases your
    seat and lets an active download continue in the background.
-   In match setup, anyone can suggest a revision or difficulty. Changes require
-   unanimous approval and reset confirmations. Solo can also use co-op rules with
-   one seat. Press Start or Ready up.
+   In the waiting room, choose **Change Portrait** on your card to update
+   the operator everyone sees. The small avatar below uses your PM skin
+   when available. Your name, short ID and skin stay under PM's control.
+   Anyone can suggest a revision or difficulty. Changes require unanimous
+   approval and reset confirmations. A single player can switch between solo
+   and co-op rules. In a group, play begins when everyone is ready.
 6. Play the original briefing, strategy draft and defense. Use the sticker button
    for PM reactions. In the shop, click an operator and confirm the purchase.
    Drag a unit from the bench to deploy it. Space toggles Ready. The exit icon
@@ -67,7 +71,7 @@ The private folder on Windows is
 %USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\lemocuber_stronghold
 ```
 
-- Settings, loadouts and match records live in `profile-v1.json` on this device.
+- Settings, card operator, loadouts and match records live in `profile-v1.json` on this device.
   Updating the mod leaves that file in place. Back it up while the game is closed.
 - Exports create timestamped files in `export/`. To import, put a JSON export
   in `import/` as `loadout.json`, `ownership.json`, `diy.json` or `records.json`
@@ -175,13 +179,15 @@ a matching plan digest and a new client. Upload the parts with
 
 ## Checks
 
-- `node tests/preview.mjs 0 zh` opens a local command-center preview URL.
+- `node tests/preview.mjs 0 zh` opens a local lobby preview URL.
   Use `1` to `4` for a local Party with synthetic PM tickets, and `en` for
   English. Run the server dependency install above first. Stop with Ctrl+C.
 - With Playwright Core and its Chromium available to Node,
-  `node tests/inspect.cjs 1 en tests/lobby.cjs` exercises all revisions and
-  `node tests/inspect.cjs 4 zh tests/lobby.cjs` checks a vote, co-op and an
-  individual return. `PM_TEST_LOW=1 node tests/inspect.cjs 1 en tests/round.cjs`
+  `node tests/inspect.cjs 0 en tests/lobby.cjs` checks the seasonal hub, tools
+  and saved portrait. Use `1` for all six revisions, both formats and the timer.
+  `node tests/inspect.cjs 4 zh tests/lobby.cjs` checks portraits, sticker pages,
+  native image positions, votes, co-op and an individual return.
+  `PM_TEST_LOW=1 node tests/inspect.cjs 1 en tests/round.cjs`
   plays through a real match to settlement and checks the local record.
   `PM_TEST_LOW=1 node tests/inspect.cjs 2 en tests/deploy.cjs` uses two browsers
   and tests purchasing, dragging, facing and combat with a deployed operator.

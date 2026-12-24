@@ -116,8 +116,8 @@ public static class Native
                 if(mounted && now>=next) {
                     if(step==0) {
                         Capture(offline?"menu":"lobby");
-                        if(offline) { Click(248,963);next=now+3;step++; }
-                        else { Click(1575,967);step++;next=now+4; }
+                        if(offline) { Click(1635,263);next=now+3;step++; }
+                        else { Click(1670,1008);step++;next=now+4; }
                     } else if(offline) { Capture("loadout"); result=true;break; }
                     else if(step==1 && phase=="INFO_CHECK") {
                         Capture("briefing");Click(1660,916);next=now+3;step++;

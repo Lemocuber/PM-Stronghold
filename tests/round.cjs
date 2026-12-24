@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 module.exports=async(p,pages,path,outcomes)=>{
   assert.equal(pages.length,1);
   await p.setViewportSize({width:960,height:540});
-  await p.locator('.pm-bottom .pm-cta').click();
+  await p.locator('.rs-go').click();
   let stage='',changed=Date.now(),reaction=false,sticker=false,combat=false;
   for(let ticks=0;ticks<530;ticks++){
     await p.waitForTimeout(550);

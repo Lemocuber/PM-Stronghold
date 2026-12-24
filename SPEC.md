@@ -41,9 +41,17 @@ invalidate the completion record for the next launch.
 
 ## Play
 
-- **Command center** opens through the main-menu button or F6. Choose
-  a revision, prepare a loadout, view the guide, review records or edit
-  settings. The screen can open without joining a Party.
+- **Seasonal lobby** opens through the main-menu button or F6. Choose a
+  revision and operator portrait, prepare a loadout, view the guide, review
+  records or edit settings. The lobby works offline. The Party owns joining
+  and starting a room.
+- **Player cards** show a chosen Stronghold operator and a separate PM
+  nameplate. The portrait preference lives on this device and syncs as
+  `room.card` when joining and after edits. Default portraits follow the
+  seat. Choices from other seasons do not change the playable roster.
+  The nameplate shows the PM nickname, short ID and skin sprite, falling
+  back to an initial. The draft uses the PM sprite until a strategy icon
+  takes its place. PM banners and speech bubbles stay out of the cards.
 - **PM Parties** supplies the room and one to four authenticated human
   players. Each seat has a single-use ticket. All seats must connect within
   30 seconds or the round fails for the room. The server sends `admitted`
@@ -59,7 +67,8 @@ invalidate the completion record for the next launch.
   choose one-person co-op. Any player can propose a revision or difficulty.
   A shared change needs unanimous agreement within 30 seconds. A rejection
   or timeout leaves the settings unchanged. An accepted change clears prior
-  confirmations. Each player confirms their own selection.
+  confirmations. Each player can ready or cancel until the last confirmation
+  starts play. The vote stays accessible while editing a loadout.
 - **Play and settlement** use the upstream briefing, draft, shop, placement,
   client combat and server fallback. The Party service manages rules, timing,
   economy and results. PM stickers replace game emotes. The client saves

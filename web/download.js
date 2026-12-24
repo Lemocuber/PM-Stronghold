@@ -22,12 +22,12 @@ export function mediaScreen(party) {
   const errors={storage:tr('stronghold.media.storage'),network:tr('stronghold.media.network'),
     integrity:tr('stronghold.media.integrity')};
   const root=document.createElement('section');
-  root.className='pm-media'+(party.offline?' dl-local':'');
+  root.className='pm-media rs__bg'+(party.offline?' dl-local':'');
   root.innerHTML=`
     <div class="dl-grid">
-      <header><button class="dl-exit">← &nbsp; <span></span></button>
-        <strong>${tr('stronghold.name.full')}</strong><small></small></header>
-      <div class="dl-stage">
+      <header><button class="dl-exit btn btn--ghost">‹ <span></span></button>
+        <img src="/icons/app.svg" alt=""><strong>${tr('stronghold.name.full')}</strong><small></small></header>
+      <div class="dl-stage brackets">
         <div class="dl-body">
           <div class="dl-tag"></div>
           <div class="dl-head"><h1 role="status"></h1><b></b></div>
@@ -40,15 +40,16 @@ export function mediaScreen(party) {
           <div class="dl-info" role="alert"></div>
           <div class="dl-options">
             <div class="dl-pick">
-              <button data-route="direct">${tr('stronghold.media.direct')}</button>
-              <button data-route="proxy">gh-proxy.com</button>
+              <button class="btn" data-route="direct">${tr('stronghold.media.direct')}</button>
+              <button class="btn" data-route="proxy">gh-proxy.com</button>
             </div>
             <p class="dl-privacy">${tr('stronghold.media.proxy')}</p>
           </div>
           <div class="dl-actions">
-            <button class="dl-start"></button>
-            <span>${tr('stronghold.media.disk')}</span>
-            <button class="dl-switch">${tr('stronghold.media.pause')}</button>
+            <button class="dl-start proto-start"><span class="proto-start__label"></span>
+              <span class="proto-start__deco" aria-hidden="true"></span></button>
+            <span class="dl-disk">${tr('stronghold.media.disk')}</span>
+            <button class="dl-switch btn">${tr('stronghold.media.pause')}</button>
           </div>
         </div>
         <aside><div class="dl-tag">${tr('stronghold.name.squad')}</div><div class="dl-people"></div></aside>
@@ -86,7 +87,7 @@ export function mediaScreen(party) {
       b.setAttribute('aria-pressed',String(b.dataset.route===source));
     el('.dl-privacy').style.visibility=source==='proxy'?'visible':'hidden';
     const size=mb(current.total-current.done);
-    start.textContent=current.stage==='error'?tr('stronghold.media.retry',size):
+    el('.dl-start .proto-start__label').textContent=current.stage==='error'?tr('stronghold.media.retry',size):
       current.done?tr('stronghold.media.resume',size):tr('stronghold.media.start',size);
   }
   for (const b of root.querySelectorAll('[data-route]')) b.onclick=()=>{source=b.dataset.route;options();};
@@ -119,7 +120,7 @@ export function mediaScreen(party) {
       el('.dl-eta').textContent=remaining(p.total-p.done,p.bytesPerSecond);
     }
     root.classList.toggle('dl-error',!!p.error);
-    el('.dl-options').hidden=start.hidden=el('.dl-actions span').hidden=!choosing;
+    el('.dl-options').hidden=start.hidden=el('.dl-disk').hidden=!choosing;
     el('.dl-actions').hidden=!busy && !choosing;
     change.hidden=!busy;
     if (choosing) {

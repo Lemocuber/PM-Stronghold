@@ -20,7 +20,7 @@ async function prepare(p) {
 }
 async function briefing(tab) {
   await tab.setViewportSize({width:960,height:540});
-  await tab.locator('.pm-bottom .pm-cta').click();
+  await tab.locator('.rs-go').click();
   for(let i=0;i<165;i++) {
     const playing=await tab.evaluate(()=>{
       const match=window.__SP__.store.get().match;

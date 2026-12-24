@@ -4,18 +4,10 @@ import json
 from pathlib import Path
 import re
 import shutil
+from screens import replace, section, lobby, room, votes, themes, stickers
 from prepare import BUILD, ROOT, SOURCE
 
 SITE = BUILD/'site'
-
-def replace(text, old, new):
-    if text.count(old)!=1: raise ValueError(f'Expected one match for {old!r}')
-    return text.replace(old,new)
-
-def section(text,start,end,new):
-    i=text.index(start)
-    j=text.index(end,i+len(start))
-    return text[:i]+new+text[j:]
 
 def adapt(name,s):
     if name=='index.html':
@@ -26,14 +18,31 @@ def adapt(name,s):
         s=replace(s,'</head>','  <link rel="stylesheet" href="/pm.css" />\n</head>')
         s=replace(s,'src="/js/main.js"','src="/boot-party.js"')
     if name=='js/main.js':
-        s=replace(s,'    <${ToastHost} />','    <${ToastHost} /><${Bubbles}/>')
-        s="import { Bubbles } from '/stickers.js';\nimport { PartyRoom, Knockout } from '/party.js';\n"+s
-        s=section(s,'const SCREENS =','/** Copy of a server', 'const SCREENS = {title:PartyRoom, lobby:PartyRoom, room:PartyRoom, game:GameScreen};\n\n')
+        s=replace(s,"  net.on('m.emote', (msg) => {",'''  window.addEventListener('party-event', ({detail:p}) => {
+    const room = store.get().room;
+    if (p.type === 'reaction' && room?.inMatch && room.seats[p.seat])
+      net._emit('m.emote',{ playerId:room.seats[p.seat].playerId, id:p.id });
+  });
+  net.on('m.emote', (msg) => {''')
+        s="import { Entry, Knockout, VoteOverOverlays } from '/party.js';\n"+s
+        s=section(s,'const SCREENS =','/** Copy of a server', 'const SCREENS = {title:Entry, lobby:Entry, room:RoomScreen, game:GameScreen};\n\n')
         s=replace(s,'  const Screen = SCREENS[route] || LobbyScreen;',"""  const out=useStore(s=>s.partyEliminated);
-  const Screen = out ? Knockout : (SCREENS[route] || PartyRoom);""")
+  const Screen = out ? Knockout : (SCREENS[route] || Entry);""")
+        s=replace(s,'RoomScreen, TrustedNotice','RoomScreen')
+        # The web lobby's deep links must never trigger a join or save a room code.
+        s=section(s,'import { LobbyScreen,', '\n','')
+        s=section(s,'import { CoveredVersionVote }', '\n','')
+        s=section(s,'const JOIN_DELAY_MS =', '\n','')
+        s=section(s,'function clearRoomParam()', '// ---- net', '')
+        s=section(s,'let joinTimer =', '/** The rehearsal installer', '')
+        s=section(s,'function clearPendingJoin()', '/** End the post-resume', '')
+        s=replace(s,'  schedulePendingJoin();','')
+        s=section(s,'  // Entering (title', '    // in a room (co-op', '  store.subscribe((s, prev) => {\n')
+        s=section(s,"/** The room's version vote above", '// ---- boot', '')
+        s=section(s,"  if (room.mode === 'coop' && typeof room.code", '\n','')
         s=replace(s,'  identity.saveToken(msg.token);','')
         s=replace(s,'  identity.saveName(name);','')
-        for component in ['TrustedNotice','ConnectionBanner','ReleaseNotesHost','LobbyPluginHost','VoteOverOverlays']:
+        for component in ['TrustedNotice','ConnectionBanner','ReleaseNotesHost','LobbyPluginHost']:
             s=replace(s,'    <${'+component+'} />','')
         s=section(s,'  // Hashed art a player imported.', '  wireNet();',"""  store.set({ session: { entered: true } });
   net.on('pm.eliminated', event=>store.set({ partyEliminated:event.round }));
@@ -69,8 +78,26 @@ def adapt(name,s):
         s=section(s,'  const tell = (cs, ok) => {', '  const idle = {',"""  // Local version data. There is no asset handshake with PM.
   const tell = () => {};
 """)
+    if name=='js/screens/lobby.js': return lobby(s)
+    if name=='js/screens/room.js': return room(s)
+    if name=='js/screens/themeScreen.js': return themes(s)
+    if name=='js/ui/emotes.js': return stickers(s)
+    if name=='js/ui/versionVote.js': return votes(s)
+    if name=='js/ui/versionPicker.js':
+        s=section(s,'    <p class="verpick__lead">','    <ul ref=', '')
+    if name=='js/ui/components.js':
+        s=replace(s,"export function AvatarFrame({ name", "export function AvatarFrame({ pmSeat, name")
+        s=replace(s,'<div class="avatar__img">',
+                  """<div class="avatar__img" data-pm-art=${pmSeat == null ? undefined : 'seat:'+pmSeat}>""")
+    if name=='js/ui/gameComponents.js':
+        # An unassigned draft card uses the same PM skin. A chosen strategy
+        # keeps its own icon, and past matches never borrow a live PM avatar.
+        s=replace(s,'export function PlayerAvatar({ player,','export function PlayerAvatar({ draft, player,')
+        s=replace(s,'<span class="pavatar__img">',
+                  """<span class="pavatar__img" data-pm-art=${draft && !src && player?.connected !== false ? 'seat:'+player.seat : undefined}>""")
+    if name=='js/screens/bandDraft.js':
+        s=replace(s,'<${PlayerAvatar} player=${p}', '<${PlayerAvatar} draft player=${p}')
     if name=='js/screens/game.js':
-        s=replace(s,"import { EmoteWheel } from '../ui/emotes.js';","import { StickerButton as EmoteWheel } from '/stickers.js';")
         s=replace(s,'<${AiTakeoverPanel} />','')
         s=replace(s,'onSend=${(id) => actions.emote(id)} ','')
         s=replace(s,"net.request('g.watch', { fieldId: field.fieldId, ...(who ? { playerId: who } : {}) })","net.request('state.resync', {})")
@@ -98,6 +125,8 @@ def adapt(name,s):
         s=replace(s,"${t('仅保存在此浏览器。未把中文列入下载时，缺句不再请求中文。')}","${window.party.text('stronghold.media.fallback')}")
         s=section(s,"  if (hasTree(audioManifest, charId, 'native'))", "  if (saved &&", '')
     if name=='js/ui/settings.js':
+        s=section(s,'      <p class="set-hint" data-testid="classic-ui-hint"', '</p>',
+                  """      <p class="set-hint" data-testid="classic-ui-hint">${window.party.text('stronghold.note.classic')}""")
         s=section(s,'          <button type="button" class=${s.voiceNative', '        </div>', '')
         s=section(s,"    { id: 'watchDuringBattle',","    { id: 'prepDeployFold',",'')
         s=section(s,"    { id: 'language',","    { id: 'bgm',",'')
@@ -105,6 +134,8 @@ def adapt(name,s):
         s='\n'.join(line for line in s.split('\n') if not line.startswith("  { id: 'resources',") and '改变玩法的插件对局在 Worker' not in line)
         s=section(s,"    { id: 'uiPlugins',","    { id: 'inputHint',",'')
     if name=='js/screens/loadout.js':
+        s=replace(s,"export function LoadoutButton({ from,", "export function LoadoutButton({ from, disabled = false,")
+        s=replace(s,'data-testid="loadout-open"', 'data-testid="loadout-open" disabled=${disabled}')
         s=section(s,'  const ioDownload = () =>','  const ioFile = async',"""  const ioKind = ioOwn ? 'ownership' : ioDiy ? 'diy' : 'loadout';
   const ioDownload = () => window.party.transfer(ioKind,ioText);
   const ioPick = () => window.party.transfer(ioKind).then(f=>f && ioFile({currentTarget:{files:[f]}}));
@@ -141,7 +172,7 @@ def localize():
     for lang in ['zh','en']:
         with (ROOT/'localization'/f'{lang}.csv').open(encoding='utf-8-sig') as f:
             table=dict(list(csv.reader(f))[1:])
-        for file in (ROOT/'web').glob('*.js'):
+        for file in [*(ROOT/'web').glob('*.js'),ROOT/'scripts/screens.py',ROOT/'scripts/client.py']:
             for key in re.findall(r"""['"](stronghold\.[a-z_]+\.[a-z_]+)['"]""",file.read_text(encoding='utf-8')):
                 if key not in table: raise ValueError(f'{file.name} missing {lang} translation for {key}')
         (SITE/f'{lang}.json').write_text(json.dumps(table,ensure_ascii=False),encoding='utf-8')

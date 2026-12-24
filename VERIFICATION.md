@@ -1,5 +1,21 @@
 # Stronghold Protocol 1.0.0 verification
 
+## Seasonal lobby and Party room
+
+Local tests on 2026-12-25 used synthetic players and temporary profiles.
+
+| Area | Observed result |
+| --- | --- |
+| Offline lobby | English and Chinese previews saved a portrait across reload, opened the database, S.W.E.E.P., themes and statistics, switched seasons and exited. Ownership export, import and reload passed. |
+| Setup | Switched through six revisions, both solo and one-person co-op, the Season 3 difficulty ladder, classic difficulties and the timer option in timed revisions. |
+| Shared room | Two and four seats synchronized portraits, toggled readiness, declined and accepted changes, voted during loadout editing, started a match and handled one exit. With three seats, departure during a vote canceled it and the remaining players voted again with their original avatar positions. |
+| Stickers | Checked an empty inventory, three pages of synthetic stickers, room reactions and the positions sent to the native image layer. A solo browser match sent an in-game sticker, completed client combat, saved a record and returned from settlement. |
+| Steam HTML Surface | A muted standalone run opened the Chinese lobby and loadout. A local English Party entered the briefing and draft, bought operators, submitted a client combat result and reached round two. |
+| Mono | The staged client took 1.29 seconds to fingerprint and 0.49 seconds to scan. The reader rejected missing and damaged packs. The transport entered a local briefing and returned. |
+
+The browser fixtures show initials and sticker IDs. Actual PM skin artwork
+and sticker animation still need a live in-game Party check.
+
 ## Media delivery build
 
 Local checks on 2026-12-25 in Taipei used the supplied v0.4.2 input,

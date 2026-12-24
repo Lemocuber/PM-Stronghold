@@ -100,9 +100,12 @@ function trackImages() {
   // Native PM images (including animated stickers) stay outside the browser.
   const slots=[];
   for (const el of document.querySelectorAll('[data-pm-art]')) {
+    if (el.closest('[data-covered]') || document.documentElement.hasAttribute('data-overlay')) continue;
     const {x,y,width:w,height:h}=el.getBoundingClientRect();
     const top=document.elementFromPoint(x+w/2,y+h/2);
-    if (w>0 && h>0 && (el.contains(top) || top?.contains(el) || el.closest('.pm-reaction')))
+    // A bubble sits outside the player row and ignores pointer input.
+    const bubble=el.closest('.pm-reaction') && getComputedStyle(el).visibility==='visible';
+    if (w>0 && h>0 && (el.contains(top) || top?.contains(el) || bubble))
       slots.push({id:el.dataset.pmArt,x,y,w,h});
   }
   const layout=JSON.stringify(slots);

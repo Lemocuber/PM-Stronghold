@@ -24,6 +24,12 @@ export async function preview(count=1,lang='en',port=0,onEvent=()=>{},mockMedia=
   const base='ws://127.0.0.1:'+svc.server.address().port;
   const channels=new Map(),urls=[];
   const seed=startPacket(count);
+  // Cross both the six-cell wheel and the twelve-item inventory boundary.
+  if (count) for(let i=2;i<=13;i++) {
+    const id='sticker'+i;
+    seed.stickers.push({id,imageUrl:'https://example.org/'+id+'.png'});
+    seed.players[0].stickerIds.push(id);
+  }
   seed.name=lang==='zh'?'北境小队':'Night watch';
   seed.code='NORTH';
   const control=count?await begin(base+'/operate',key,seed):null;

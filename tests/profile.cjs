@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 module.exports=async(p,pages,path)=>{
   const slot=id=>p.getByTestId(id);
   const open=async()=>{
-    await p.locator('.pm-bottom .pm-box').first().click();
+    await p.locator('.room-loadout, .lobby-loadout').first().click();
     await p.locator('[data-testid="loadout-ownership"]:visible,[data-tab="ownership"]:visible').first().click();
     await p.waitForSelector('button.own-card');
   };
