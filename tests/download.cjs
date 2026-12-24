@@ -15,7 +15,7 @@ const fs=require('node:fs');
       const tabs=[];
       const errors=[],early=[];
       try {
-        const status=(stage,fields={})=>({type:'media',stage,english:lang==='en',source:'direct',core:697184508,optional:92706119,total:789890627,done:0,...fields});
+        const status=(stage,fields={})=>({type:'media',stage,source:'direct',total:789890627,done:0,...fields});
         let prepared=false;
         for (const [i,url] of urls.entries()) {
           const p=await b.newPage({viewport:{width:1440,height:810}});
@@ -30,8 +30,8 @@ const fs=require('node:fs');
         }
         const [p,q]=tabs;
         const push=(i,...args)=>media.get(i)(status(...args));
-        const english=p.locator('.dl-options input');
-        assert.equal(await english.isChecked(),lang==='en');
+        assert.equal(await p.locator('.dl-options input').count(),0);
+        assert.match(await p.locator('.dl-start').textContent(),/789\.9 MB/);
         await p.locator('[data-route=proxy]').click();
         await p.screenshot({path:dir+'/media-'+lang+'.png'});
         await p.locator('.dl-start').click();
@@ -62,7 +62,7 @@ const fs=require('node:fs');
         const voices=p.locator('[data-testid=voice-lang] button');
         assert.equal(await voices.count(),2);
         assert.equal(await p.locator('[data-testid=voice-lang] [aria-checked=true]').textContent(),count?'English':'中文');
-        const legacy=await p.evaluate(async()=>{
+        const sanitized=await p.evaluate(async()=>{
           const {sanitizeSettings}=await import('/js/ui/gameLogic/settings.js');
           const {voiceLangFor}=await import('/js/voicePrefs.js');
           const s=sanitizeSettings({voiceNative:true,voiceLang:'jp',
@@ -72,14 +72,14 @@ const fs=require('node:fs');
             voiceLangFor('char_1_a','en',s.voiceOverrides,{audio,native:true}),
             voiceLangFor('char_3_a','cn',s.voiceOverrides,{audio,native:true})];
         });
-        assert.deepEqual(legacy,[false,'cn',{char_3_a:'en'},'cn','en']);
+        assert.deepEqual(sanitized,[false,'cn',{char_3_a:'en'},'cn','en']);
         assert.equal(await p.locator('[data-testid=voice-native]').count(),0);
         assert.deepEqual(await voices.allTextContents(),['中文','English']);
-        if(!count) {
-          await voices.last().click();
-          await p.waitForSelector('.dl-start');
-          push(0,'ready',{english:true});
-          await p.waitForFunction(()=>document.querySelector('[data-testid=voice-lang] [aria-checked=true]')?.textContent==='English');
+        for(const voice of [voices.last(),voices.first(),voices.last()]) {
+          await voice.click();
+          await p.waitForFunction(text=>document.querySelector('[data-testid=voice-lang] [aria-checked=true]')?.textContent===text,
+            await voice.textContent());
+          assert.equal(await p.locator('.pm-media').count(),0);
         }
         assert.deepEqual(early,[]);
         assert.deepEqual(errors,[]);

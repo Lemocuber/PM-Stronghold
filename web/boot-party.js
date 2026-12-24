@@ -114,11 +114,7 @@ function flushPrefs() {
   dirty.clear();
   queue.unshift({type:'save',prefs});
 }
-window.party={...boot,prefs:undefined,Socket,text,send,transfer,english:!boot.media,
-  getEnglish(select){
-    if (!boot.offline) return notify(text('stronghold.media.later'));
-    downloads?.extra(select);
-  },exit(){
+window.party={...boot,prefs:undefined,Socket,text,send,transfer,exit(){
   if (leaving) return;
   leaving=true;flushPrefs();send({type:'return'});
 }};
@@ -147,12 +143,10 @@ async function launch() {
   fonts.rel='stylesheet';fonts.href='/fonts/fonts.css';document.head.append(fonts);
   try {
     const settings=JSON.parse(localStorage.getItem('sp.pref.settings')||'{}');
-    if (!window.party.english) {
-      settings.voiceLang='cn';
-      for (const [id,lang] of Object.entries(settings.voiceOverrides||{}))
-        if (lang==='en') delete settings.voiceOverrides[id];
-    } else if (settings.voiceLang==null) settings.voiceLang=boot.lang==='en'?'en':'cn';
-    localStorage.setItem('sp.pref.settings',JSON.stringify(settings));
+    if (settings.voiceLang==null) {
+      settings.voiceLang=boot.lang==='en'?'en':'cn';
+      localStorage.setItem('sp.pref.settings',JSON.stringify(settings));
+    }
   } catch { /* Store initialization also handles invalid local preferences. */ }
   await import('/js/main.js');
 }

@@ -97,11 +97,8 @@ def adapt(name,s):
     if name=='js/ui/operatorVoice.js':
         s=replace(s,"${t('仅保存在此浏览器。未把中文列入下载时，缺句不再请求中文。')}","${window.party.text('stronghold.media.fallback')}")
         s=section(s,"  if (hasTree(audioManifest, charId, 'native'))", "  if (saved &&", '')
-        s=replace(s,"    if (lang) voiceOverrides", "    if (lang === 'en' && !window.party.english) return window.party.getEnglish(() => change(lang));\n    if (lang) voiceOverrides")
     if name=='js/ui/settings.js':
         s=section(s,'          <button type="button" class=${s.voiceNative', '        </div>', '')
-        s=replace(s,"onClick=${() => updateSettings({ voiceLang: id })}",
-                  "onClick=${() => id === 'en' && !window.party.english ? window.party.getEnglish(() => updateSettings({ voiceLang: id })) : updateSettings({ voiceLang: id })}")
         s=section(s,"    { id: 'watchDuringBattle',","    { id: 'prepDeployFold',",'')
         s=section(s,"    { id: 'language',","    { id: 'bgm',",'')
         s=section(s,"    { id: 'wakeLock',","    { id: 'quality',",'')

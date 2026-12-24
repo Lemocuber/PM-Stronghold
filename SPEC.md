@@ -18,12 +18,11 @@ the resource, writes through ModHelper, then verifies the saved bytes.
 It keeps completed packs across cancellation. A retry asks for the missing byte
 range and accepts an intact full response if the host ignores Range.
 
-There are 31,626 media paths in 351 packs. The 327 base packs include Chinese
-voices. Another 24 add English. The inventory excludes other operator dubs
-and 121 PNG copies where the local asset manifest selects an existing WebP.
-F6 can add English from settings. In a Party, use the preparation screen to
-download voices with the base files or add them later through F6. Chinese
-covers missing English lines. Per-operator choices use the same two languages.
+The client requires all 351 packs across 25 release parts, including English
+and Chinese voices. The 31,626 media paths exclude other operator dubs and
+121 PNG copies where the local asset manifest selects an existing WebP.
+The interface language sets the default voice language. Global and per-operator
+voice settings control playback only. Chinese covers missing English lines.
 
 The cache lives in private mod data under `Media/media-v0.4.2-1`. A clean
 launch checks the completion record and filenames. Incomplete installations

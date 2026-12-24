@@ -80,7 +80,7 @@ public sealed partial class Desk : MonoBehaviour
             texture=new Texture2D(Surface.Width,Surface.Height,TextureFormat.BGRA32,false);
             view.texture=texture;
             prefs=ReadPreferences();
-            CheckMedia(zh,offline && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
+            CheckMedia(offline && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
             host=new PageHost(new {type="boot",media=true,offline,lang=zh?"zh":"en",name,code,prefs},
                 ReadMedia,Worker);
             surface=new Surface();

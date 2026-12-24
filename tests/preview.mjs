@@ -43,9 +43,9 @@ export async function preview(count=1,lang='en',port=0,onEvent=()=>{},mockMedia=
         for (const p of payload) {
           if (p.type==='boot') c.queue.unshift({type:'boot',media:!!mockMedia,offline:!count,lang,name:seed.name,code:seed.code,prefs:c.prefs});
           else if (p.type==='media' && mockMedia) {
-            const info={source:p.source||'direct',english:p.english??true,core:697184508,optional:92706119,total:789890627,done:0};
+            const info={source:p.source||'direct',total:789890627,done:0};
             if (p.op==='start') c.stage({type:'media',stage:'download',...info});
-            if (p.op==='pause' || p.op==='english') c.stage({type:'media',stage:'choose',...info});
+            if (p.op==='pause') c.stage({type:'media',stage:'choose',...info});
           }
           else if (p.type==='save') Object.assign(c.prefs,p.prefs);
           else if (p.type==='transfer') {

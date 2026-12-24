@@ -29,8 +29,8 @@ code and test fixtures. Playing through PM requires the installed PM mod.
    Keep Stronghold open during the download. You can pause, switch
    sources, or leave and resume later. Completed packs are kept.
 4. **F6** also opens the command center for loadouts, records, guides and settings.
-   Once the files are installed it works offline. Select English under audio
-   settings here to add the English voices later.
+   After installation it works offline. Switch between English and Chinese
+   voices in audio settings or choose a voice language per operator.
 5. On a PM route offering Stronghold, ready up in the Party. The preparation
    screen shows each member's progress. Wait for everyone or return to the Party.
    In match setup, anyone can suggest a revision or difficulty. Changes require
@@ -53,15 +53,10 @@ inventory stay in the DLL. The client downloads only missing game files from
 [the pinned media release](https://github.com/Lemocuber/PM-Stronghold/releases/tag/media-v0.4.2-1).
 No remote code, account, registry URL or separate extraction step is needed.
 
-| Game files | Transfer | Private storage |
-| --- | ---: | ---: |
-| Base with Chinese voices | 697.2 MB | 1,161.1 MB |
-| Optional English voices | 92.7 MB | 100.0 MB |
-| Both | 789.9 MB | 1,261.1 MB |
-
-Chinese lines cover missing English recordings. English is preselected for
-English players and existing English voice choices. Toggling the download
-does not change the interface language. Sizes use decimal MB.
+The **789.9 MB** download includes English and Chinese voices for everyone.
+Allow **1.3 GB** in private storage. Voice playback initially follows the
+interface language. You can change it at any time without another download.
+Chinese lines cover missing English recordings.
 
 The private folder on Windows is
 

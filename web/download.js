@@ -27,7 +27,6 @@ export function mediaScreen(party) {
               <button data-route="proxy">gh-proxy.com</button>
             </div>
             <p class="dl-privacy"></p>
-            <label><input type="checkbox"><span></span></label>
           </div>
           <div class="dl-actions">
             <button class="dl-start"></button><button class="dl-switch">${tr('stronghold.media.switch')}</button>
@@ -38,10 +37,10 @@ export function mediaScreen(party) {
       <footer><span>${tr('stronghold.note.title')}</span><span>v0.4.2</span></footer>
     </div>`;
   document.body.append(root);
-  const el=s=>root.querySelector(s), check=el('input');
+  const el=s=>root.querySelector(s);
   const start=el('.dl-start'), change=el('.dl-switch');
   const send=(op,fields)=>party.send({type:'media',op,...fields});
-  let release, current={}, source='direct', rows=[], me, booted=false, admitted=party.offline, extra=false;
+  let release, current={}, source='direct', rows=[], me, admitted=party.offline;
   const ready=new Promise(resolve=>{release=resolve;});
   el('header small').textContent=party.offline?tr('stronghold.name.offline'):party.name;
   el('aside .dl-tag').textContent=tr(party.offline?'stronghold.name.offline':'stronghold.name.squad');
@@ -68,21 +67,15 @@ export function mediaScreen(party) {
     for (const b of root.querySelectorAll('[data-route]'))
       b.setAttribute('aria-pressed',String(b.dataset.route===source));
     el('.dl-privacy').textContent=tr(source==='proxy'?'stronghold.media.proxy':'stronghold.media.github');
-    const bytes=current.core+(check.checked?current.optional:0);
-    start.textContent=bytes?tr(current.stage==='error'?'stronghold.media.retry':'stronghold.media.start',mb(bytes))
-      :tr('stronghold.media.continue');
+    start.textContent=tr(current.stage==='error'?'stronghold.media.retry':'stronghold.media.start',mb(current.total));
   }
   for (const b of root.querySelectorAll('[data-route]')) b.onclick=()=>{source=b.dataset.route;options();};
-  check.onchange=options;
-  start.onclick=()=>{start.disabled=true;send('start',{source,english:check.checked});};
+  start.onclick=()=>{start.disabled=true;send('start',{source});};
   change.onclick=()=>{change.disabled=true;send('pause');};
   function finish() {
     if (current.stage!=='ready' || !admitted) return;
-    root.hidden=true;
-    party.english=current.english;
-    if (extra && party.english) extra();
-    extra=false;
-    if (!booted) { booted=true;release(); }
+    root.remove();
+    release();
   }
   function render(p) {
     const choosing=['choose','error'].includes(p.stage), busy=p.stage==='download';
@@ -99,9 +92,6 @@ export function mediaScreen(party) {
     start.disabled=change.disabled=false;
     if (choosing) {
       source=p.source;
-      check.checked=p.english;
-      el('label').hidden=!p.optional;
-      el('label span').textContent=tr('stronghold.media.english',mb(p.optional));
       options();
     }
     team();
@@ -109,14 +99,6 @@ export function mediaScreen(party) {
   }
   render({stage:'checking'});
   send('open');
-  return {ready,roster(p){me=p;team();},admitted(){admitted=true;finish();},
-    extra(select){
-      if (booted && !party.english && !extra) {
-        extra=select;
-        render({stage:'checking'});
-        root.hidden=false;
-        send('english');
-      }
-    },
+  return {ready,roster(p){me=p;team();},admitted(){if (!admitted) { admitted=true;finish(); }},
     update(p){if(p.type==='progress') { rows=p.seats;team(); } else render(p);}};
 }

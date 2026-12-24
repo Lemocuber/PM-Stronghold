@@ -15,7 +15,6 @@ internal sealed class Library : IDisposable
         internal string File,Digest;
         internal int Length,Part,Offset,Wire;
         internal string WireDigest;
-        internal bool English => File.StartsWith("audio-voice-en-",StringComparison.Ordinal);
         internal bool Valid(byte[] bytes) => bytes?.Length==Length && Hash(bytes)==Digest;
     }
     private sealed class EntryInfo

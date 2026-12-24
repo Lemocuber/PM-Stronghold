@@ -12,6 +12,7 @@ namespace Stronghold;
 internal sealed class MediaInstall : IDisposable
 {
     internal const string Marker="complete.txt";
+    private const string Complete="complete";
     internal delegate byte[] Storage(string path,byte[] write,CancellationToken token);
     internal delegate void Download(int part,bool proxy,int start,int end,int total,CancellationToken token,Action<Stream> consume);
     private readonly Func<Action<CancellationToken>,bool> schedule;
@@ -20,13 +21,13 @@ internal sealed class MediaInstall : IDisposable
     private readonly HashSet<Library.Pack> complete=new();
     private CancellationTokenSource job;
     private volatile bool closed;
-    private bool proxy,english;
-    private int coreLeft,englishLeft,total,done;
+    private bool proxy;
+    private int total,done;
     internal sealed class State
     {
         internal string Stage,Error;
-        internal int Done,Total,Core,Optional;
-        internal bool Proxy,English;
+        internal int Done,Total;
+        internal bool Proxy;
     }
     internal volatile State Current=new() { Stage="checking" };
 
@@ -38,8 +39,7 @@ internal sealed class MediaInstall : IDisposable
 
     private void Report(string stage,string error=null) {
         if (closed) return;
-        Current=new State {Stage=stage,Error=error,Done=done,Total=total,Core=coreLeft,
-            Optional=englishLeft,Proxy=proxy,English=english};
+        Current=new State {Stage=stage,Error=error,Done=done,Total=total,Proxy=proxy};
     }
     private void Run(Action<CancellationToken> task) {
         job?.Dispose();
@@ -49,13 +49,12 @@ internal sealed class MediaInstall : IDisposable
             using var active=CancellationTokenSource.CreateLinkedTokenSource(loader,cancel);
             try { task(active.Token); }
             catch (OperationCanceledException) { Recount(); Report("choose"); }
-            catch (Exception) { Report("error",cancel.IsCancellationRequested?null:"storage"); }
+            catch (Exception) { Recount(); Report("error",cancel.IsCancellationRequested?null:"storage"); }
         })) throw new InvalidOperationException("Media worker unavailable");
     }
 
-    internal void Check(HashSet<string> files,string marker,bool preferEnglish,bool preferProxy) {
+    internal void Check(HashSet<string> files,string marker,bool preferProxy) {
         proxy=preferProxy;
-        english=preferEnglish || marker=="both";
         Report("checking");
         Run(token=>{
             complete.Clear();
@@ -64,57 +63,39 @@ internal sealed class MediaInstall : IDisposable
             foreach (var pack in Library.Packs) {
                 token.ThrowIfCancellationRequested();
                 var path="Content/"+pack.File;
-                if (files.Contains(path)) {
-                    bool installed=marker=="both" || marker=="base" && !pack.English;
-                    if (installed || pack.Valid(storage(path,null,token))) complete.Add(pack);
-                }
+                if (files.Contains(path) && (marker==Complete || pack.Valid(storage(path,null,token))))
+                    complete.Add(pack);
                 done++;
                 Report("checking");
             }
             Recount();
-            if (coreLeft==0 && (!english || englishLeft==0)) {
-                if (marker==(english?"both":"base")) Report("ready");
-                else Finish(token);
-            }
-            else Report("choose");
+            if (total>0) Report("choose");
+            else if (marker==Complete) Report("ready");
+            else Finish(token);
         });
     }
     private void Recount() {
-        coreLeft=englishLeft=0;
-        foreach (var pack in Library.Packs) if (!complete.Contains(pack)) {
-            if (pack.English) englishLeft+=pack.Wire;
-            else coreLeft+=pack.Wire;
-        }
-        if (englishLeft==0) english=true;
-        total=coreLeft+(english?englishLeft:0);
+        total=Library.Packs.Where(p=>!complete.Contains(p)).Sum(p=>p.Wire);
         done=0;
     }
     private void Finish(CancellationToken token) {
-        storage(Marker,Encoding.ASCII.GetBytes(english?"both":"base"),token);
+        storage(Marker,Encoding.ASCII.GetBytes(Complete),token);
         Report("ready");
     }
 
-    internal void AddEnglish() {
-        if (Current.Stage!="ready" || english) return;
-        english=true;
-        Recount();
-        Report("choose");
-    }
     internal void Pause() {
         if (Current.Stage=="download") job.Cancel();
     }
-    internal void Start(bool useProxy,bool includeEnglish) {
+    internal void Start(bool useProxy) {
         if (Current.Stage is not ("choose" or "error")) return;
         proxy=useProxy;
-        english=includeEnglish;
         Recount();
         Report("download");
         Run(token=>{
             storage("source.txt",Encoding.ASCII.GetBytes(proxy?"proxy":"direct"),token);
             // Clear the completion shortcut before the first replacement.
             storage(Marker,Array.Empty<byte>(),token);
-            foreach (var part in Library.Packs.GroupBy(p=>p.Part).OrderBy(p=>p.First().English)) {
-                if (!english && part.First().English) continue;
+            foreach (var part in Library.Packs.GroupBy(p=>p.Part)) {
                 int length=part.Sum(p=>p.Wire);
                 int attempts=0;
                 while (true) {

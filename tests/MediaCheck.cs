@@ -49,25 +49,28 @@ public static class MediaCheck
             receive(s);
         }
         using var job=new MediaInstall(Work,Storage,Fetch);
-        job.Check(files,null,false,false);
-        if(job.Current.Stage!="choose")throw new Exception("Missing source prompt");
-        job.Start(false,false);
+        job.Check(files,null,false);
+        if(job.Current.Stage!="choose" || job.Current.Total!=789890627)throw new Exception("Incorrect full download prompt");
+        job.Start(false);
         if(job.Current.Error!="integrity" || writes!=1 || calls!=3)throw new Exception("Corruption check "+job.Current.Error+" "+writes+" "+calls);
-        job.Start(true,false);
-        int core=Library.Packs.Count(p=>!p.English);
-        if(writes!=core || marker!="base" || job.Current.Stage!="ready")throw new Exception("Core media "+writes+" "+job.Current.Error);
-        Console.WriteLine($"Verified base download, corruption, retry and resume for {writes} packs");
-        job.AddEnglish();
-        job.Start(true,true);
-        if(writes!=Library.Packs.Count || marker!="both")throw new Exception("Missing English media");
+        // Simulate reopening after an interruption. Revalidate and keep the first pack.
+        job.Check(files,marker,true);
+        if(job.Current.Stage!="choose" || job.Current.Total!=789890627-Library.Packs[0].Wire)
+            throw new Exception("Incorrect resume size");
+        job.Start(true);
+        if(job.Current.Stage!="ready" || files.Count!=351 || writes!=Library.Packs.Count ||
+           !files.Any(f=>f.StartsWith("Content/audio-voice-en-")) || !files.Any(f=>f.StartsWith("Content/audio-voice-cn-")))
+            throw new Exception("Incomplete media "+writes+" "+job.Current.Error);
+        Console.WriteLine($"Verified one download with both dubs, corruption, retry and resume for {writes} packs");
         int requests=calls;
-        job.Check(files,marker,true,true);
+        job.Check(files,marker,true);
         if(job.Current.Stage!="ready" || calls!=requests)throw new Exception("Warm cache");
-        files.Remove(last);
-        job.Check(files,marker,true,true);
-        if(job.Current.Stage!="choose")throw new Exception("Missing file not detected");
-        job.Start(true,true);
+        var missing=Library.Packs.First(p=>p.File.StartsWith("audio-voice-en-"));
+        files.Remove("Content/"+missing.File);
+        job.Check(files,marker,true);
+        if(job.Current.Stage!="choose" || job.Current.Total!=missing.Wire)throw new Exception("Missing voice file not detected");
+        job.Start(true);
         if(calls!=requests+1 || writes!=Library.Packs.Count+1 || job.Current.Stage!="ready")throw new Exception("Repair");
-        Console.WriteLine("Verified optional English, offline reuse and single-pack repair");
+        Console.WriteLine("Verified offline reuse and single-pack repair");
     }
 }

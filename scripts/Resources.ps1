@@ -36,7 +36,7 @@ public static class StrongholdMedia
         string releases=Path.Combine(build,"downloads");
         Directory.CreateDirectory(releases);
         int part=0;
-        bool english=false;
+        bool previousEnglish=false;
         using var shard=new MemoryStream();
         void WritePart() {
             if(shard.Length==0)return;
@@ -67,9 +67,10 @@ public static class StrongholdMedia
             using var encoded=new MemoryStream();
             using (var compressor=new DeflateStream(encoded,CompressionLevel.Optimal,true)) compressor.Write(content);
             byte[] wire=encoded.Length<content.Length?encoded.ToArray():content;
-            bool optional=current=="audio-voice-en";
-            if(optional!=english || shard.Length+wire.Length>32*1024*1024)WritePart();
-            english=optional;
+            // Keep the part boundaries of the published media-v0.4.2-1 inventory.
+            bool english=current=="audio-voice-en";
+            if(english!=previousEnglish || shard.Length+wire.Length>32*1024*1024)WritePart();
+            previousEnglish=english;
             shard.Write(wire);
             index.Append('@').Append(file).Append('\t').Append(content.Length).Append('\t').Append(hash)
                 .Append('\t').Append(part+1).Append('\t').Append(wire.Length).Append('\t').Append(Digest(wire)).Append('\n');
