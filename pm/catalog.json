@@ -1,0 +1,14 @@
+{
+  "id": "stronghold",
+  "provider": "lemocuber_stronghold",
+  "protocol": 2,
+  "min": 1,
+  "max": 4,
+  "requiresClosedShop": false,
+  "name": { "en": "Stronghold Protocol", "zh": "卫戍协议" },
+  "description": {
+    "en": "Recruit operators, build alliances and defend your posts solo or with up to three teammates. Six revisions included.",
+    "zh": "招募干员、组建盟约，独自或与至多三名队友一同守住阵地。收录六个版本"
+  },
+  "image": "stronghold-1.0.0.png"
+}

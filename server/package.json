@@ -1,0 +1,13 @@
+{
+  "name": "stronghold-party",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node party.mjs",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": { "ws": "8.23.2" }
+}

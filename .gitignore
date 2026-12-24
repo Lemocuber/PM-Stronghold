@@ -1,0 +1,27 @@
+node_modules/
+build/
+.local/
+/server/upstream/
+__pycache__/
+
+# Local media, release bundles and the original Surface prototype
+/art/
+/probe/
+*.zip
+*.tar.gz
+
+# Private deployment details, correspondence and planning notes
+/ASSET-PERMISSION.md
+/pm/*
+!/pm/catalog.json
+!/pm/Measure-Fingerprint.ps1
+.private/
+.ssh/
+*.log
+.env
+.env.*
+*.token
+*.pem
+*.key
+*.pfx
+*.p12
