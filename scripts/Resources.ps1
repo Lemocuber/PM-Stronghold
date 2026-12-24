@@ -33,6 +33,17 @@ public static class StrongholdMedia
         long bytes=0;
         int count=0;
         Directory.CreateDirectory(output);
+        string releases=Path.Combine(build,"downloads");
+        Directory.CreateDirectory(releases);
+        int part=0;
+        bool english=false;
+        using var shard=new MemoryStream();
+        void WritePart() {
+            if(shard.Length==0)return;
+            string file=$"Stronghold-Media-{++part:00}.bin";
+            File.WriteAllBytes(Path.Combine(releases,file),shard.ToArray());
+            shard.SetLength(0);
+        }
         void WriteGroup() {
             if(group.Count==0)return;
             string file=$"{current}-{packs.Count+1:0000}.resources";
@@ -53,7 +64,15 @@ public static class StrongholdMedia
             string hash=Digest(content);
             if (!File.Exists(dest) || Digest(File.ReadAllBytes(dest))!=hash) File.WriteAllBytes(dest,content);
             packs.Add(file);
-            index.Append('@').Append(file).Append('\t').Append(content.Length).Append('\t').Append(hash).Append('\n');
+            using var encoded=new MemoryStream();
+            using (var compressor=new DeflateStream(encoded,CompressionLevel.Optimal,true)) compressor.Write(content);
+            byte[] wire=encoded.Length<content.Length?encoded.ToArray():content;
+            bool optional=current=="audio-voice-en";
+            if(optional!=english || shard.Length+wire.Length>32*1024*1024)WritePart();
+            english=optional;
+            shard.Write(wire);
+            index.Append('@').Append(file).Append('\t').Append(content.Length).Append('\t').Append(hash)
+                .Append('\t').Append(part+1).Append('\t').Append(wire.Length).Append('\t').Append(Digest(wire)).Append('\n');
             foreach(var entry in group)
                 index.Append(entry.Path).Append('\t').Append(entry.Bytes.Length).Append('\t').Append(entry.Hash).Append('\n');
             group.Clear();bytes=0;
@@ -66,6 +85,10 @@ public static class StrongholdMedia
             string category=parts[0]=="fonts"?"fonts":parts[1] switch {
                 "local" or "audio"=>parts[1]+"-"+parts[2], _=>parts[1]
             };
+            if (category=="audio-voice") {
+                if(parts[3]!="cn" && parts[3]!="en")throw new InvalidDataException(path);
+                category+="-"+parts[3];
+            }
             if (category.Any(c=>!(char.IsAsciiLetterOrDigit(c)||c=='-'||c=='_'))) throw new InvalidDataException(category);
             int length=int.Parse(f[1]);
             if(category!=current || bytes+length>Target || group.Count>=MaxFiles)WriteGroup();
@@ -78,17 +101,18 @@ public static class StrongholdMedia
             count++;
         }
         WriteGroup();
-        if(count!=39429)throw new InvalidDataException("Incomplete release");
+        WritePart();
+        if(Directory.GetFiles(releases).Length!=part)throw new InvalidDataException("Unexpected files in build/downloads");
+        if(count!=31626)throw new InvalidDataException("Incomplete release");
         foreach(string path in Directory.GetFiles(output,"*.resources"))
             if(!packs.Contains(Path.GetFileName(path)))File.Delete(path);
         File.WriteAllText(Path.Combine(build,"packed.tsv"),index.ToString(),new UTF8Encoding(false));
-        File.WriteAllText(Path.Combine(output,"catalog.txt"),Digest(Encoding.UTF8.GetBytes(index.ToString()))+"\n",new UTF8Encoding(false));
-        Console.WriteLine($"Verified {count} media files in {packs.Count} resource files");
+        Console.WriteLine($"Verified {count} media files in {packs.Count} resource files and {part} release parts");
     }
 }
 '@
 function New-StrongholdMedia([string]$ProjectDir,[string]$Archive) {
     if (!$Archive) { $Archive=Join-Path $ProjectDir '.local/asset-resource/Stronghold-Protocol-v0.4.2.zip' }
     if (!(Test-Path -LiteralPath $Archive)) { $Archive=Join-Path $ProjectDir 'build/media' }
-    [StrongholdMedia]::Build("$ProjectDir/build",$Archive,"$ProjectDir/build/client/Stronghold/Content")
+    [StrongholdMedia]::Build("$ProjectDir/build",$Archive,"$ProjectDir/build/cache/Content")
 }

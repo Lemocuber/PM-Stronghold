@@ -108,38 +108,12 @@ def resources(raw):
         if end>len(raw):raise ValueError('Truncated resource')
         yield name,raw[start+5:end]
 
-def from_client(archive):
-    # This mode accompanies the source ZIP. Never load a compiled client.
-    if not (SOURCE/'server').is_dir() or not (BUILD/'stock').is_dir():
-        raise ValueError('Extract the source package first')
-    index=json.loads((BUILD/'media.json').read_bytes())
-    if len(index)!=39429:raise ValueError('Incomplete media inventory')
-    with zipfile.ZipFile(archive) as z:
-        for entry in z.infolist():
-            if not entry.filename.startswith('Stronghold/Content/') or not entry.filename.endswith('.resources'):continue
-            if entry.file_size>64_000_000:raise ValueError('Unexpected resource size')
-            for name,blob in resources(z.read(entry)):
-                rel=safe_path(name)
-                if index.pop(name,None)!=[len(blob),hashlib.sha256(blob).hexdigest()]:
-                    raise ValueError('Unexpected packaged content '+name)
-                out=BUILD/'media'/rel
-                out.parent.mkdir(parents=True,exist_ok=True)
-                out.write_bytes(blob)
-    if index:raise ValueError('Incomplete client archive')
-    CLIENT.mkdir(parents=True,exist_ok=True)
-    for name in NOTICES|{'PORT-NOTICE.md'}:shutil.copyfile(ROOT/name,CLIENT/name)
-    print('Recovered and verified 39429 media files from client')
-
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--archive',type=Path,default=ARCHIVE)
-    p.add_argument('--client',type=Path,help='With the source release, restore only the matching media from a built client')
     p.add_argument('--loose',action='store_true',help='Also write media under build/media for the browser preview')
     p.add_argument('--only',choices=['source','media'])
     args=p.parse_args()
-    if args.client:
-        from_client(args.client)
-        raise SystemExit(0)
     if args.only!='media':
         stage(args.archive,False)
         shutil.copyfile(ROOT/'PORT-NOTICE.md',CLIENT/'PORT-NOTICE.md')

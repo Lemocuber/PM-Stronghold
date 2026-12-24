@@ -39,7 +39,7 @@ def write_source():
     files['pm/catalog.json']=manifest
     files['art/'+image]=cover
     for leaf in ['build.ps1','manifest.xml','README.md','SPEC.md','BACKEND.md','VERIFICATION.md','PORT-NOTICE.md',
-                 'server/package.json','server/package-lock.json','build/media.json',*NOTICES]:
+                 'server/package.json','server/package-lock.json','build/media.json','build/packed.tsv',*NOTICES]:
         files[leaf]=(ROOT/leaf).read_bytes()
     with ARCHIVE.open('rb') as f:
         if hashlib.file_digest(f,'sha256').hexdigest()!=DIGEST:raise ValueError('Unrecognized upstream input')
@@ -79,11 +79,11 @@ release. The original Spine runtime TypeScript is restored from source maps
 under `reference/vendor/@pixi-spine`. Third-party files in `reference` are
 for inspection. No install or setup script in that directory is needed.
 
-Use the matching client ZIP for its separately packaged art, models, sound
-and fonts. In this directory run
-`python3 scripts/prepare.py --client ../Stronghold-1.0.0.zip`
-and continue with the index, browser and build steps in README.md. The
-client assembly is never imported from the ZIP. Its source lives here.
+The matching media plan is included. Run the index and browser commands
+in README.md and use build.ps1 -ReuseMedia to reproduce the client without
+any downloads. If you have the release parts, run
+python3 scripts/delivery.py PATH_TO_PARTS --restore --loose
+to verify them and enable the reader tests and local preview.
 The original v0.4.2 archive can also be used as described in README.md.
 ''').encode()
     archive=BUILD/(name+'.zip')

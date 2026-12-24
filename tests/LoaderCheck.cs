@@ -74,6 +74,8 @@ public static class LoaderCheck
                 TransportCheck.Run(dlls.Single(),Console.ReadLine());
                 Print($"Mono Party transport joined, confirmed, entered briefing and returned in {timer.Elapsed.TotalSeconds:F2}s");
             }
+            string downloads=Environment.GetEnvironmentVariable("PM_TEST_DOWNLOADS");
+            if (!string.IsNullOrEmpty(downloads)) MediaCheck.Run(dlls.Single(),downloads);
             return 0;
         } catch(Exception e) { Print(e.ToString());return 4; }
     }

@@ -16,7 +16,7 @@ const mime={'.svg':'image/svg+xml','.css':'text/css','.js':'text/javascript','.m
   '.mp3':'audio/mpeg','.html':'text/html','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf'};
 const nonce=()=>randomBytes(24).toString('hex');
 export const policy="default-src 'none'; script-src 'self' 'unsafe-eval' 'sha256-1uYrcMBNGAkjmjp1bQXeaBtaR8wknxDwAOpSfYpywwc='; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' blob: data:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-export async function preview(count=1,lang='en',port=0,onEvent=()=>{}) {
+export async function preview(count=1,lang='en',port=0,onEvent=()=>{},mockMedia=null) {
   const key=randomBytes(32).toString('hex');
   const svc=createPartyService(key);
   svc.server.listen(0,'127.0.0.1');
@@ -41,7 +41,12 @@ export async function preview(count=1,lang='en',port=0,onEvent=()=>{}) {
         for await(const chunk of req) {n+=chunk.length;if(n>8*1024*1024)return refuse(413);chunks.push(chunk);}
         const payload=JSON.parse(Buffer.concat(chunks));
         for (const p of payload) {
-          if (p.type==='boot') c.queue.unshift({type:'boot',offline:!count,lang,name:seed.name,code:seed.code,prefs:c.prefs});
+          if (p.type==='boot') c.queue.unshift({type:'boot',media:!!mockMedia,offline:!count,lang,name:seed.name,code:seed.code,prefs:c.prefs});
+          else if (p.type==='media' && mockMedia) {
+            const info={source:p.source||'direct',english:p.english??true,core:697184508,optional:92706119,total:789890627,done:0};
+            if (p.op==='start') c.stage({type:'media',stage:'download',...info});
+            if (p.op==='pause' || p.op==='english') c.stage({type:'media',stage:'choose',...info});
+          }
           else if (p.type==='save') Object.assign(c.prefs,p.prefs);
           else if (p.type==='transfer') {
             if (p.text!==undefined)c.exchange.set(p.kind,p.text);
@@ -74,7 +79,13 @@ export async function preview(count=1,lang='en',port=0,onEvent=()=>{}) {
     urls.push('http://127.0.0.1:'+page.address().port+'/'+id+'/');
     const peer=count?await connect(base+'/play'):null;
     const prefs=process.env.PM_TEST_LOW?{'sp.pref.settings':JSON.stringify({quality:'low',muted:true,officialFx:'off'})}:{};
-    channels.set(id,{queue,ws:peer?.ws,prefs,exchange:new Map()});
+    const stage=p=>{
+      queue.push(p);
+      const percent=p.total?Math.floor(100*p.done/p.total):0;
+      peer?.send({type:'media',stage:p.stage,percent});
+    };
+    channels.set(id,{queue,ws:peer?.ws,prefs,exchange:new Map(),stage});
+    mockMedia?.(i,stage);
     if (peer) {
       peer.ws.on('message',raw=>{
         const p=JSON.parse(raw);
@@ -83,6 +94,7 @@ export async function preview(count=1,lang='en',port=0,onEvent=()=>{}) {
         peer.next().catch(()=>{});
       });
       peer.send({type:'join',protocol,ticket:seed.players[i].ticket,roundId:seed.roundId});
+      if (!mockMedia)peer.send({type:'media',stage:'ready',percent:100});
     }
   }
   if (count) await control.next('admitted');

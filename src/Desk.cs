@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Concurrent;
-using System.Threading.Tasks;
 using System.Net.Security;
 using System.Text;
 using System.Threading;
@@ -17,29 +15,6 @@ public sealed partial class Desk : MonoBehaviour
 {
     private const string Profile="profile-v1.json";
     private Action finish;
-    // ModHelper resolves the private directory through Unity's persistentDataPath.
-    // Read at most one requested pack per frame. Hashing and indexing run on the
-    // page worker. A Workshop copy reads its own bundled packs directly.
-    private const string MediaFolder="Media/0.4.2/";
-    private readonly ConcurrentQueue<(string Path,TaskCompletionSource<byte[]> Data)> loads=new();
-    private bool bundled;
-    private byte[] ReadMedia(string path)
-    {
-        if (bundled) return ModHelper.ReadModFileBytes(Entry.Id,path);
-        var job=new TaskCompletionSource<byte[]>();
-        loads.Enqueue((MediaFolder+path,job));
-        if (closed || failed || !job.Task.Wait(6000)) return null;
-        return job.Task.Result;
-    }
-    private void CancelLoads() {
-        while (loads.TryDequeue(out var load)) load.Data.TrySetResult(null);
-    }
-    private void LoadOne() {
-        if (!loads.TryDequeue(out var load)) return;
-        try { load.Data.TrySetResult(ModHelper.ReadModDataFileBytes(Entry.Id,load.Path)); }
-        catch { load.Data.TrySetResult(null); }
-    }
-
     private PartyLink link;
     private PageHost host;
     private Surface surface;
@@ -105,10 +80,8 @@ public sealed partial class Desk : MonoBehaviour
             texture=new Texture2D(Surface.Width,Surface.Height,TextureFormat.BGRA32,false);
             view.texture=texture;
             prefs=ReadPreferences();
-            bundled=ModHelper.ModFileExists(Entry.Id,"Content/catalog.txt");
-            if (!bundled && !ModHelper.ModDataFileExists(Entry.Id,MediaFolder+"Content/catalog.txt"))
-                throw new InvalidOperationException("Media absent");
-            host=new PageHost(new {type="boot",offline,lang=zh?"zh":"en",name,code,prefs},
+            CheckMedia(zh,offline && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
+            host=new PageHost(new {type="boot",media=true,offline,lang=zh?"zh":"en",name,code,prefs},
                 ReadMedia,Worker);
             surface=new Surface();
             surface.Open(host.Url,Paint);
@@ -171,6 +144,7 @@ public sealed partial class Desk : MonoBehaviour
         string type=(string)action["type"];
         switch (type) {
             case "boot": return;
+            case "media": MediaAction(action); return;
             case "mounted":
                 mounted=true;
                 if (profileIssue) host.Push(new {type="profile-error"});
@@ -225,7 +199,10 @@ public sealed partial class Desk : MonoBehaviour
                 RegisterImages(packet);
                 host.Push(packet);
                 return;
-            case "game": host.Push(packet); return;
+            case "progress": host.Push(packet); return;
+            case "game":
+                if (!gameStarted) { gameStarted=true;deadline=PartyLink.Now+42000; }
+                host.Push(packet); return;
         }
     }
 
@@ -256,12 +233,18 @@ public sealed partial class Desk : MonoBehaviour
                 if (now>=deadline) finish?.Invoke();
                 return;
             }
-            if (surface.Failed || host.Failed || (!mounted || leaving) && now>deadline ||
-                mounted && now-Math.Max(opened,host.LastSync)>30000) {
+            bool waiting=preparing && !mounted && (local?media.Current.Stage!="ready":!gameStarted);
+            if (surface.Failed || host.Failed || (!mounted && !waiting || leaving) && now>deadline ||
+                (mounted || preparing) && now-Math.Max(opened,host.LastSync)>30000) {
+                if (host.Failed) {
+                    // Recheck every cached pack on next open after a read failure.
+                    ModHelper.DeleteModDataFile(Entry.Id,MediaSource.Root+MediaInstall.Marker);
+                }
                 Entry.Log.Warning("View or connection timed out.");
                 Fail();return;
             }
             LoadOne();
+            ReportMedia(now);
             while (host.Actions.TryDequeue(out var action)) {
                 FromBrowser(action);
                 if (closed || failed) return;

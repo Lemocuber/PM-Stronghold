@@ -53,7 +53,10 @@ public static class TransportCheck
                     throw new IOException("Rejected certificate did not terminate the connection");
                 }
                 if (kind=="offline" || eventName=="error") throw new IOException("Party failed at "+step);
-                if (step=="join" && kind=="welcome" && (int)p["you"]==0) step="lobby";
+                if (step=="join" && kind=="welcome" && (int)p["you"]==0) {
+                    Send(new {type="media",stage="ready",percent=100});
+                    step="lobby";
+                }
                 if (step=="lobby" && eventName=="room.state") {
                     var room=p["data"];
                     Send(new {type="game",data=new {t="pm.confirm",generation=(int)room["pm"]["generation"],

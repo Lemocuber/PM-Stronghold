@@ -26,7 +26,7 @@ function packet(bytes,binary) {
 export function createPartyService(secret, overrides = {}) {
   if (typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret)) throw Error('Invalid token');
   const expected = Buffer.from('Bearer '+secret);
-  const times = {identify:8000,admission:30000,...defaults,...overrides};
+  const times = {identify:8000,admission:30000,preparation:90*60_000,...defaults,...overrides};
   const rooms = new Map(), used = new Set();
   const hosts = matchHosts(overrides.hosts);
   const options = {noServer:true, perMessageDeflate:false, closeTimeout:1500};
@@ -53,7 +53,31 @@ export function createPartyService(secret, overrides = {}) {
     const {id,seats,tickets} = info;
     const tell = (type, fields) => send(control,{type,roundId:id,...fields});
     let ended = false, session;
-    const timeout = setTimeout(() => finish(true), times.admission);
+    let preparing = true;
+    const progress = seats.map(()=>({stage:'checking',percent:0}));
+    function update() {
+      if (!session || !preparing || ended) return;
+      const ready = progress.every(p=>!p || p.stage==='ready');
+      for (const s of seats) if (s.ws) send(s.ws,{type:'progress',seats:progress});
+      if (!ready) return;
+      clearTimeout(timeout);
+      preparing = false;
+      try { session.start(); } catch { finish(true); }
+    }
+    function report(i,p) {
+      if (!preparing || progress[i].stage==='ready' ||
+          !['checking','choose','download','error','ready'].includes(p.stage) ||
+          !Number.isInteger(p.percent) || p.percent<0 || p.percent>100) return;
+      const percent = p.stage==='ready' ? 100 : Math.min(p.percent,99);
+      const old = progress[i];
+      if (old.stage===p.stage && old.percent===percent) return;
+      const now = performance.now();
+      if (p.stage!=='ready' && now-seats[i].lastReport<200) return;
+      seats[i].lastReport = now;
+      progress[i] = {stage:p.stage,percent};
+      update();
+    }
+    let timeout = setTimeout(() => finish(true), times.admission);
     function finish(failed, lost = false) {
       if (ended) return;
       ended = true;
@@ -79,8 +103,11 @@ export function createPartyService(secret, overrides = {}) {
       if (!departed) tell('returned',{userId:seat.userId});
       send(ws,{type:'end',failed:false});
       ws.close(1000);
-      session.depart(seats.indexOf(seat));
+      const index = seats.indexOf(seat);
+      session.depart(index);
+      progress[index] = null;
       if (!session.active.size) finish(false);
+      else update();
     }
     function claim(ws, ticket) {
       const i = tickets.get(ticket);
@@ -95,12 +122,14 @@ export function createPartyService(secret, overrides = {}) {
         clearTimeout(timeout);
         session = new Session(info,{send:(index,p) => send(seats[index].ws,p), finish},times,hosts);
         tell('admitted');
-        try { session.start(); } catch { finish(true); }
+        timeout = setTimeout(() => finish(false), times.preparation);
+        update();
       }
       return p => {
         if (ended || seat.retired) return;
         if (p.type === 'return') return retire(seat);
-        if (session) session.receive(i,p);
+        if (p.type === 'media') return report(i,p);
+        if (session && !preparing) session.receive(i,p);
       };
     }
 

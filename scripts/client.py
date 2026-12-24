@@ -21,6 +21,8 @@ def adapt(name,s):
     if name=='index.html':
         s=section(s,'  <link rel="manifest"', '  <link rel="icon"', '')
         s=section(s,'  <!-- Web fonts:', '  <!-- Self-hosted', '')
+        s=replace(s,'  <link rel="stylesheet" href="/fonts/fonts.css" />','')
+        s=replace(s,'  <script src="/js/boot.js"></script>','')
         s=replace(s,'</head>','  <link rel="stylesheet" href="/pm.css" />\n</head>')
         s=replace(s,'src="/js/main.js"','src="/boot-party.js"')
     if name=='js/main.js':
@@ -80,7 +82,26 @@ def adapt(name,s):
         s=section(s,'        <${Button} variant="ghost" size="sm" disabled=${busy} onClick=${() => zipRef', '      </span>', '')
         s='\n'.join(line for line in s.split('\n') if 'type="file"' not in line)
         s=s.replace("${t('主题包只保存在这台设备的浏览器里，不会上传，其他玩家看不到，也不改变对局。')}","${window.party.text('stronghold.note.themes')}")
+    if name=='js/audio.js':
+        s=replace(s,"const allowChinese = lang === 'cn' || downloadVoiceLanguages(voiceDownloadStore.get(), charId, audio).includes('cn');",
+                  'const allowChinese = true;')
+    if name=='js/voicePrefs.js':
+        s=replace(s,"['cn', 'jp', 'en', 'kr']","['cn', 'en']")
+        s=replace(s,"[...VOICE_LANGS, 'native']","[...VOICE_LANGS]")
+        s=replace(s,"{ jp: 'voiceJp', en: 'voiceEn', kr: 'voiceKr', native: 'voiceNative' }","{ en: 'voiceEn' }")
+        s=section(s,'  if (audio == null)', '  const global =', """  if (VOICE_PICKS.includes(own) && (!audio || hasTree(audio, charId, own))) return own;
+""")
+        s=replace(s,"if (global === 'cn' || hasTree", "if (!audio || global === 'cn' || hasTree")
+    if name=='js/ui/gameLogic/settings.js':
+        s=replace(s,'voiceNative: r.voiceNative === true,','voiceNative: false,')
+    if name=='js/ui/operatorVoice.js':
+        s=replace(s,"${t('仅保存在此浏览器。未把中文列入下载时，缺句不再请求中文。')}","${window.party.text('stronghold.media.fallback')}")
+        s=section(s,"  if (hasTree(audioManifest, charId, 'native'))", "  if (saved &&", '')
+        s=replace(s,"    if (lang) voiceOverrides", "    if (lang === 'en' && !window.party.english) return window.party.getEnglish(() => change(lang));\n    if (lang) voiceOverrides")
     if name=='js/ui/settings.js':
+        s=section(s,'          <button type="button" class=${s.voiceNative', '        </div>', '')
+        s=replace(s,"onClick=${() => updateSettings({ voiceLang: id })}",
+                  "onClick=${() => id === 'en' && !window.party.english ? window.party.getEnglish(() => updateSettings({ voiceLang: id })) : updateSettings({ voiceLang: id })}")
         s=section(s,"    { id: 'watchDuringBattle',","    { id: 'prepDeployFold',",'')
         s=section(s,"    { id: 'language',","    { id: 'bgm',",'')
         s=section(s,"    { id: 'wakeLock',","    { id: 'quality',",'')
@@ -128,6 +149,23 @@ def localize():
                 if key not in table: raise ValueError(f'{file.name} missing {lang} translation for {key}')
         (SITE/f'{lang}.json').write_text(json.dumps(table,ensure_ascii=False),encoding='utf-8')
 
+def selected_media(media,site):
+    if len(media)!=39429:raise ValueError('Missing release media')
+    groups=json.loads((site/'data/local-assets.json').read_bytes())['groups']
+    active={item['path'].lstrip('/') for group in groups.values() for item in group.values() if item.get('path')}
+    redundant={p for p in media if p.endswith('.png') and p not in active
+               and p[:-3]+'webp' in active and p[:-3]+'webp' in media}
+    if len(redundant)!=121:raise ValueError('Check the WebP replacements')
+    for path in site.rglob('*'):
+        if path.suffix not in {'.json','.js','.mjs','.css','.html'}:continue
+        refs=set(re.findall(rb'assets/local/[^"\s\\]+?\.png',path.read_bytes()))
+        if redundant.intersection(x.decode() for x in refs):
+            raise ValueError('Reference to removed PNG in '+str(path))
+    kept={p:v for p,v in media.items() if p not in redundant and (
+        not p.startswith('assets/audio/voice/') or p.split('/')[3] in ('cn','en'))}
+    if len(kept)!=31626:raise ValueError('Check voice inventory')
+    return kept
+
 def assemble():
     if SITE.exists():shutil.rmtree(SITE)
     SITE.mkdir(parents=True)
@@ -147,10 +185,14 @@ def assemble():
                 out.write_bytes(adapted.encode())
             else: shutil.copyfile(path,out)
     localize()
-    # Ordinal paths, lengths and SHA-256 values for the loopback host.
-    media=json.loads((BUILD/'media.json').read_bytes())
-    if len(media)!=39429:raise ValueError('Missing release media')
-    (BUILD/'media.tsv').write_bytes(''.join(f'{name}\t{size}\t{digest}\n' for name,(size,digest) in sorted(media.items())).encode('utf-8'))
+    # Keep the simulation inputs intact. Only the browser uses this voice map.
+    manifest=SITE/'data/assets.json'
+    def dubs(obj):
+        return {k:v for k,v in obj.items() if k not in {'voiceJp','voiceKr','voiceNative','voiceNativeLangType'}}
+    assets=json.loads(manifest.read_bytes(),object_hook=dubs)
+    manifest.write_bytes(json.dumps(assets,ensure_ascii=False,separators=(',',':')).encode())
+    media=selected_media(json.loads((BUILD/'media.json').read_bytes()),SITE)
+    (BUILD/'media.tsv').write_bytes(''.join(f'{name}\t{size}\t{digest}\n' for name,(size,digest) in sorted(media.items())).encode())
     packs=[]
     for p in sorted((SITE/'i18n').glob('*.json')):
         meta=json.loads(p.read_bytes())['_meta']

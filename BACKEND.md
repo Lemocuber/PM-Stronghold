@@ -6,9 +6,10 @@ The PM Party service runs on Linux with Node.js 24, `node:http` and
 `ws` 8.23.2. PM sends the room roster, appearance data, sticker ownership and
 one-use tickets over private control v2 at `/operate`. Each player connects
 directly to `/play`. One server instance can host multiple rooms. All state
-is in memory. The player download contains the game assets and the Windows
-client renders them locally. There is no asset delivery service or GPU
-requirement on the host.
+is in memory. Gameplay protocol 3 separates ticket admission from media
+preparation. The client retrieves the selected release directly or through
+gh-proxy.com. The service relays only preparation state and percentage to
+the other seats. The host needs no asset storage, asset bandwidth or GPU.
 
 The upstream simulation runs at 30 ticks per game second. The browser
 usually simulates its own field and sends progress and a compact result.

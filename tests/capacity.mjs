@@ -110,6 +110,7 @@ async function trial(count,scenario,spacing) {
         let room,seen=false,wanted,proposed=false,voted=false;
         for(;;) {
           const packet=await peer.next(null,35000);
+          if(packet.type==='progress') continue;
           assert.equal(packet.type,'game','Unexpected end before settlement');
           bytes+=Buffer.byteLength(JSON.stringify(packet));
           const m=packet.data;

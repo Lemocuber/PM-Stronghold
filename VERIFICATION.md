@@ -1,15 +1,39 @@
 # Stronghold Protocol 1.0.0 verification
 
-Local checks on 2026-12-24 in Taipei, using the supplied v0.4.2 input.
-The game build was Probably Stolen 102-REV2 with Probably Multiplayer 3.0.1.
-The test service used Node.js 24.24.0 and the locked ws 8.23.2 dependency.
-The player download and server bundle remain local.
+## Media delivery build
+
+Local checks on 2026-12-25 in Taipei used the supplied v0.4.2 input,
+the game's Windows Mono runtime, Node.js 24 and muted Chromium.
+
+| Area | Observed result |
+| --- | --- |
+| Client | Six files in an 11.6 MB ZIP. No Content folder or nested ZIP. The game accepted only network and Steam capabilities. |
+| Loader | The staged folder took 1.31 seconds to fingerprint and 0.44 seconds to scan in a standalone Mono process. The earlier bundled folder took 29.18 seconds to fingerprint. These are isolated measurements, excluding game startup. |
+| Transfer | 31,626 original paths in 351 packs and 25 release parts. Verified encoded, decoded and original digests. Base transfer 697,184,508 bytes. English adds 92,706,119 bytes. |
+| Mono worker | Exercised all local parts with simulated private storage. Detected corruption in the second pack, retried, switched source, reused the first pack, added English, reused the complete cache and repaired one missing file. Read sample browser and game resources from the staged cache. |
+| Browser | Simulated progress in a two-seat English Party and the Chinese command center. Tested source switching, errors, retry, waiting for the last seat, voice options and adding English. Neither view requested media before preparation. Tested legacy language preferences and Chinese fallback. |
+| Local matches | Selected all six revisions. Four Chinese clients voted, entered the briefing and handled an individual exit. The compiled transport entered and left a local match. A Windows TLS fixture tested certificate acceptance and rejection. |
+| Service | The packaged server passed 13 tests, a two-seat smoke match and clean shutdown. Covered preparation timeout, control loss, progress and departure while waiting. Separate integration checks passed for one and four seats. |
+| Packaging | Verified the public catalog and source file selection. A temporary development installation with text fixtures tested clean setup, update and backup. |
+
+The game and Steam were closed for these checks. The standalone Mono runner
+does not initialize Unity's TLS provider. Use `tests/download.ps1` for a live
+HTTPS check on Windows .NET. Verify the actual first download, cancellation,
+cached launch and interactive performance in the game before Workshop release.
+Neither a local nor a desktop HTTPS test establishes mainland carrier performance.
+
+## Earlier bundled prototype
+
+The following results were recorded on 2026-12-24 before the client moved
+media out of the mod and introduced gameplay protocol 3. They document
+gameplay coverage and the reason for the change. The installed prototype
+used Probably Stolen 102-REV2 and Probably Multiplayer 3.0.1.
 
 For the original captures and logs, open `build/checks/index.html` in the
 development workspace and use the arrow keys to move between frames. This
 local gallery is separate from the source, service and player downloads.
 
-## What passed
+### Earlier checks
 
 | Area | Result |
 | --- | --- |
@@ -29,19 +53,18 @@ local gallery is separate from the source, service and player downloads.
 | Server archive | Both archive layers and all manifest hashes passed. The inner payload has 758 files and 61,835,208 uncompressed bytes. A clean temporary install passed 11 tests, the two-seat authenticated smoke round and SIGTERM shutdown. |
 | Capacity | See [BACKEND.md](BACKEND.md) for the separate accelerated load tests and limits of those measurements. |
 
-## Startup behavior
+### Earlier startup behavior
 
 The original loose-file installation hung during game startup. A test with
 the whole indexed media collection inside the mod folder still took about
-30 seconds for the game's synchronous fingerprint. The shipped installer
+30 seconds for the game's synchronous fingerprint. The prototype installer
 places only six files there. In repeated standalone checks with the game's
 own Mono and loader, the installed folder took **1.29–1.67 seconds** to
 fingerprint and **0.42–0.59 seconds** to scan. These times exclude game
 startup, Steam initialization and opening the command center.
 
-The local Windows installer is the tested delivery path. The inner client ZIP
-also contains every pack. A direct Workshop layout needs a separate cold-start
-check before release.
+The earlier Windows installer separated the packs locally. The current client
+ZIP contains only the six mod files.
 
 The in-game menu check preceded the final results-screen layout correction.
 The updated installer, loader scan, Mono connection and full Steam browser

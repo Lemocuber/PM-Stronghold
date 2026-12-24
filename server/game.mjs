@@ -54,6 +54,12 @@ export class Session {
     for (const p of others) {
       if (!this.lobby.join(p,{code:this.room.code}).ok) throw Error('Cannot attach seat');
     }
+    // Players can leave after admission while others are installing media.
+    // Keep the original PM seat indices for stickers, votes and appearance.
+    for (const [i,p] of this.players.entries()) if (!this.active.has(i)) {
+      p.connected=false;
+      this.lobby.removeMember(this.room,p.playerId);
+    }
     this.live=true;
     this.phase='lobby';
     this.expire(this.times.lobby);

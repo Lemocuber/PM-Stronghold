@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 
-export const mode = 'stronghold', protocol = 2;
+export const mode = 'stronghold', protocol = 3;
 const hex = /^[a-f0-9]{64}$/;
 export const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const string = value => typeof value === 'string' && value.isWellFormed();

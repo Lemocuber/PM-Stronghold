@@ -10,6 +10,8 @@ def run(game,exe,folder):
     os.environ['MONO_PATH']=str(managed)
     os.chdir(exe.parent)
     dll=c.CDLL(str(runtime/'EmbedRuntime/mono-2.0-bdwgc.dll'))
+    # Unity preloads this beside Mono. The standalone process must do the same.
+    compression=c.CDLL(str(runtime/"EmbedRuntime/MonoPosixHelper.dll"))
     ptr=c.c_void_p
     string=c.c_char_p
     def method(name,ret,*args):

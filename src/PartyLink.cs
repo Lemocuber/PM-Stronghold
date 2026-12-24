@@ -19,7 +19,7 @@ namespace Stronghold;
 // A fresh pair of queues belongs to each PM launch. The loader owns the worker.
 internal sealed class PartyLink : IDisposable
 {
-    internal const int GameplayProtocol = 2;
+    internal const int GameplayProtocol = 3;
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     internal static double Now => Clock.Elapsed.TotalMilliseconds;
     internal readonly ConcurrentQueue<(JObject Packet, double Received)> Inbox = new();

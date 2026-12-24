@@ -77,13 +77,14 @@ export async function begin(url,secret,packet) {
   } catch (e) { pm.ws.terminate(); throw e; }
 }
 
-export async function claim(url,p,i,pin) {
+export async function claim(url,p,i,pin,prepared=true) {
   const client = await connect(url,{pin});
   client.send({type:'join',protocol,roundId:p.roundId,ticket:p.players[i].ticket});
   try {
     const welcome = await client.next('welcome');
     if (welcome.you !== i || p.players.some(s => JSON.stringify(welcome).includes(s.ticket)))
       throw Error('Wrong seat');
+    if (prepared) client.send({type:'media',stage:'ready',percent:100});
     return {...client,welcome};
   } catch (e) { client.ws.terminate(); throw e; }
 }

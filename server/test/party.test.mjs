@@ -28,7 +28,7 @@ async function started(f,packet) {
     assert.equal(welcome.playerId,'pm'+(i+1));
     assert.equal(welcome.versions.length,6);
     assert.ok(!('token' in welcome));
-    // Only PM may identify a seat. No asset readiness exchange.
+    // The preparation phase has finished for these synthetic players.
     const state=(await peer.next('game')).data;
     assert.equal(state.t,'room.state');
     assert.equal(state.version,versions.defaultId);
@@ -295,4 +295,44 @@ test('real server re-simulation, settlement and result deadline without any bots
   await returned(r,0);
   await finished(r);
   assert.equal((await until(r.peers[1],p=>p.type==='end')).failed,false);
+});
+
+test('admission precedes media progress, holds setup, and preserves seats after exits',async t=>{
+  const f=await fixture(t,{lobby:1000});
+  const packet=startPacket(3);
+  const pm=await begin(f.control,f.secret,packet);
+  const peers=await Promise.all(packet.players.map((_,i)=>claim(f.play,packet,i,null,false)));
+  const [a,b,c]=peers,r={pm,peers,packet};
+  await pm.next('admitted');
+  for(const p of peers)assert.equal((await p.next('progress')).seats.length,3);
+  act(a,'pm.confirm',{ready:true,generation:1});
+  a.send({type:'media',stage:'ready',percent:-1});
+  a.send({type:'media',stage:'download',percent:41,seat:1,url:'invalid'});
+  b.send({type:'media',stage:'ready',percent:100});
+  c.send({type:'media',stage:'ready',percent:100});
+  const p=await until(b,p=>p.type==='progress' && p.seats.slice(1).every(s=>s.stage==='ready') && p.seats[0].percent===41);
+  assert.deepEqual(p.seats[0],{stage:'download',percent:41});
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  await returned(r,0);
+  const welcome=(await b.next('game')).data;
+  assert.equal(welcome.playerId,'pm2');
+  const state=await game(b,'room.state');
+  assert.equal(state.seats[0],null);
+  assert.equal(state.seats[1].playerId,'pm2');
+  for (const peer of [b,c])confirm(peer,state);
+  await game(b,'m.public');
+  await returned(r,1);await returned(r,2);await finished(r);
+});
+
+test('media wait ends on timeout or lost control and never enters the lobby',async t=>{
+  const f=await fixture(t,{preparation:220});
+  for(const lost of [false,true]) {
+    const packet=startPacket(1);
+    const pm=await begin(f.control,f.secret,packet);
+    const a=await claim(f.play,packet,0,null,false);
+    await pm.next('admitted');
+    if(lost)pm.ws.terminate();
+    else await finished({pm,packet});
+    assert.equal((await a.next('end')).failed,lost);
+  }
 });

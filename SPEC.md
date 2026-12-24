@@ -2,30 +2,35 @@
 
 ## Install and update
 
-One Windows download contains the installer and the complete Stronghold mod
-ZIP. With the game closed, the installer checks the client SHA-256 and stages
-the mod and private media separately. On updates, it reuses existing media
-when all 447 private files match their ZIP entries. It backs up directories
-it replaces, swaps the staged directories into place and rolls back if a move
-fails. It preserves local preferences, loadouts and records.
+The client ZIP holds a manifest, one DLL and four notices. The game
+fingerprints this folder normally. No media packs or nested archives enter
+the mod directory. The embedded browser only talks to a loopback origin.
+The source selector, progress screen and localizations work before any game
+media is present.
 
-The native game loader sees a manifest, one DLL and four notices in
-`Mods/Stronghold`. The installer places 39,429 media files in 446 indexed
-resource packs under the current player's mod data. The web UI, rules and
-match data are embedded in the DLL. Each Steam HTML Surface session loads
-only the media it requests. Unity reads at most one private pack per frame.
-A background worker checks the digest, locates the bytes and serves the
-browser locally. It keeps up to 64 MiB of recent packs per view. The browser
-and Unity textures use additional memory.
+C# downloads from the tagged GitHub release, optionally via gh-proxy.com.
+GitHub direct is the initial selection. Only the selected route is used.
+The client accepts no host, URL, filename or digest from browser or Party data.
+Each release part contains consecutive individually compressed resource packs.
+The DLL pins their boundaries, encoded and decoded sizes and SHA-256 digests.
+The worker verifies the incoming bytes before bounded decompression, checks
+the resource, writes through ModHelper, then verifies the saved bytes.
+It keeps completed packs across cancellation. A retry asks for the missing byte
+range and accepts an intact full response if the host ignores Range.
 
-The client ZIP also contains a self-contained mod tree for PM staging. The
-game fingerprints the entire tree when installed that way. See the timings
-in [the verification report](VERIFICATION.md) before choosing an installation
-method for a hosted release.
+There are 31,626 media paths in 351 packs. The 327 base packs include Chinese
+voices. Another 24 add English. The inventory excludes other operator dubs
+and 121 PNG copies where the local asset manifest selects an existing WebP.
+F6 can add English from settings. In a Party, use the preparation screen to
+download voices with the base files or add them later through F6. Chinese
+covers missing English lines. Per-operator choices use the same two languages.
 
-A failed local media read displays an installation error and closes the view.
-The client has no source registry, content host, repair queue, resource
-readiness list or download prompt.
+The cache lives in private mod data under `Media/media-v0.4.2-1`. A clean
+launch checks the completion record and filenames. Incomplete installations
+resume after a background integrity check. Shift+F6 forces that check.
+The loader handles at most one pack operation per frame. An individual
+pack is checked again when read into the 64 MiB per-view cache. Failed reads
+invalidate the completion record for the next launch.
 
 ## Play
 
@@ -36,8 +41,14 @@ readiness list or download prompt.
   players. Each seat has a single-use ticket. All seats must connect within
   30 seconds or the round fails for the room. The server sends `admitted`
   when the last ticket is claimed.
-- **Stronghold setup** opens directly after admission. Season 3 Part 2 is the
-  default. Both halves of all three seasons are selectable. Solo players may
+- **Preparation** starts after admission. The service relays each seat's
+  checking, source selection, downloading, error or ready state. Only the
+  percentage and status are shared. The server accepts no gameplay during
+  preparation. A player may return or disconnect individually. Once every
+  remaining seat is ready, the service opens setup. A 90-minute limit
+  bounds this phase separately from admission and setup.
+- **Stronghold setup** defaults to Season 3 Part 2. Both halves of all three
+  seasons are selectable. Solo players may
   choose one-person co-op. Any player can propose a revision or difficulty.
   A shared change needs unanimous agreement within 30 seconds. A rejection
   or timeout leaves the settings unchanged. An accepted change clears prior
@@ -58,6 +69,6 @@ prompts, bot seats, AI substitutes, spectator joins, reconnects or plugins.
 ## Integration boundary
 
 The `stronghold` Party requires provider `lemocuber_stronghold`, gameplay
-protocol 2 and control v2. PM assigns the live catalog entry and the Party
+protocol 3 and control v2. PM assigns the live catalog entry and the Party
 routes. Opening F6 tests the local UI. A hosted match additionally requires
 provisioning and a live Ready check.

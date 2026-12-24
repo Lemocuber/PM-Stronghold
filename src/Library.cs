@@ -10,10 +10,13 @@ namespace Stronghold;
 // game rules are embedded with the code. Resource files contain only media.
 internal sealed class Library : IDisposable
 {
-    private sealed class Pack
+    internal sealed class Pack
     {
         internal string File,Digest;
-        internal int Length;
+        internal int Length,Part,Offset,Wire;
+        internal string WireDigest;
+        internal bool English => File.StartsWith("audio-voice-en-",StringComparison.Ordinal);
+        internal bool Valid(byte[] bytes) => bytes?.Length==Length && Hash(bytes)==Digest;
     }
     private sealed class EntryInfo
     {
@@ -28,26 +31,39 @@ internal sealed class Library : IDisposable
     }
 
     private const int Budget=64*1024*1024;
-    private static readonly Lazy<Dictionary<string,EntryInfo>> Inventory=new(ReadInventory);
+    private sealed class Catalog
+    {
+        internal readonly Dictionary<string,EntryInfo> Entries=new(StringComparer.Ordinal);
+        internal readonly List<Pack> Packs=new();
+    }
+    private static readonly Lazy<Catalog> Inventory=new(ReadInventory);
+    internal static IReadOnlyList<Pack> Packs=>Inventory.Value.Packs;
+    internal static string Hash(byte[] bytes) {
+        using var hash=SHA256.Create();
+        return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","");
+    }
     private readonly Func<string,byte[]> read;
     private readonly LinkedList<Page> recent=new();
     private int used;
     internal Library(Func<string,byte[]> reader) { read=reader; }
 
     private static Stream Embedded(string name)=>typeof(Library).Assembly.GetManifestResourceStream(name);
-    private static Dictionary<string,EntryInfo> ReadInventory()
+    private static Catalog ReadInventory()
     {
-        var entries=new Dictionary<string,EntryInfo>(StringComparer.Ordinal);
+        var catalog=new Catalog();
         using var reader=new StreamReader(Embedded("Stronghold.Media.tsv"));
         Pack pack=null;
         string line;
         while ((line=reader.ReadLine())!=null) {
             var f=line.Split('\t');
             if (f[0].StartsWith("@",StringComparison.Ordinal)) {
-                pack=new Pack { File=f[0].Substring(1), Length=int.Parse(f[1]), Digest=f[2] };
-            } else entries.Add(f[0],new EntryInfo { Name=f[0],Size=int.Parse(f[1]),Group=pack });
+                int part=int.Parse(f[3]);
+                pack=new Pack { File=f[0].Substring(1), Length=int.Parse(f[1]), Digest=f[2], Part=part,
+                    Offset=pack?.Part==part?pack.Offset+pack.Wire:0, Wire=int.Parse(f[4]), WireDigest=f[5] };
+                catalog.Packs.Add(pack);
+            } else catalog.Entries.Add(f[0],new EntryInfo { Name=f[0],Size=int.Parse(f[1]),Group=pack });
         }
-        return entries;
+        return catalog;
     }
 
     internal static string Mime(string path)
@@ -83,10 +99,7 @@ internal sealed class Library : IDisposable
         }
         while (recent.Count!=0 && used+pack.Length>Budget) Evict();
         var bytes=read("Content/"+pack.File);
-        if (bytes==null || bytes.Length!=pack.Length) throw new InvalidDataException(pack.File);
-        using var hash=SHA256.Create();
-        string digest=BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","");
-        if (digest!=pack.Digest) throw new InvalidDataException(pack.File);
+        if (!pack.Valid(bytes)) throw new InvalidDataException(pack.File);
         var reader=new ResourceReader(new MemoryStream(bytes,false));
         recent.AddFirst(new Page { Group=pack,Reader=reader });
         used+=pack.Length;
@@ -104,7 +117,7 @@ internal sealed class Library : IDisposable
             }
             if (path.StartsWith("media/",StringComparison.Ordinal)) path="assets/audio/"+path.Substring(6)+".mp3";
             mime=Mime(path);
-            if (!Inventory.Value.TryGetValue(path,out var item)) return null;
+            if (!Inventory.Value.Entries.TryGetValue(path,out var item)) return null;
             // GetResourceData returns raw length-prefixed bytes, no object deserialization.
             Load(item.Group).GetResourceData(item.Name,out string type,out byte[] data);
             if (type!="ResourceTypeCode.ByteArray" || data.Length!=item.Size+4 || BitConverter.ToInt32(data,0)!=item.Size)

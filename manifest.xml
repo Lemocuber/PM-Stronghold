@@ -5,10 +5,10 @@
   <Author>Lemocuber</Author>
   <ModVersion>1.0.0</ModVersion>
   <Description>「深空串门」派对扩展模组 · 1–4 人
-派对准备后选择版本和难度。主菜单按 F6 调配干员、查看记录。
+主菜单按 F6 或加入派对下载资源，选择中英配音。
 
 Probably Multiplayer Party · 1–4 players
-Choose a revision in Parties. Press F6 on the main menu for loadouts and records.</Description>
+Press F6 or join a Party to download game files. Choose English or Chinese voices.</Description>
   <GameVersions><Version>1.0</Version></GameVersions>
   <Prerequisites><Mod>lemocuber_probablymultiplayer</Mod></Prerequisites>
   <Assemblies><Assembly>Stronghold.dll</Assembly></Assemblies>

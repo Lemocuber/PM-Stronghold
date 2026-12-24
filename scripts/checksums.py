@@ -4,7 +4,7 @@ from prepare import BUILD
 
 def checksums(version='1.0.0'):
     names=[
-        f'Stronghold-Windows-{version}.zip',
+        'MEDIA-SHA256SUMS',
         f'Stronghold-{version}.zip',
         'Install-Stronghold.ps1',
         f'Stronghold-{version}-source.zip',

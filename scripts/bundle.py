@@ -1,4 +1,4 @@
-"""Build and verify the PM dev bundle. The large client ZIP travels separately."""
+"""Build and verify the PM dev bundle. The client ZIP travels separately."""
 import gzip
 import hashlib
 import io
@@ -20,7 +20,7 @@ def public_catalog():
         raise ValueError('Expected a local catalog file')
     manifest=path.read_bytes()
     card=json.loads(manifest,object_pairs_hook=unique)
-    expected={'id':'stronghold','provider':'lemocuber_stronghold','protocol':2,
+    expected={'id':'stronghold','provider':'lemocuber_stronghold','protocol':3,
               'min':1,'max':4,'requiresClosedShop':False}
     if (not isinstance(card,dict) or set(card)!=set(expected)|{'image','name','description'}
             or any(type(card[k]) is not type(v) or card[k]!=v for k,v in expected.items())):

@@ -23,9 +23,17 @@ function New-StrongholdResource([string]$Name,[string]$File) {
     $open=[Func[IO.Stream]]({ [IO.File]::OpenRead($File) }.GetNewClosure())
     [Microsoft.CodeAnalysis.ResourceDescription]::new($Name,$open,$true)
 }
+$null=[IO.Directory]::CreateDirectory($out)
+foreach ($name in 'LICENSE','NOTICE.md','THIRD-PARTY-NOTICES.md','PORT-NOTICE.md') {
+    Copy-Item "$PSScriptRoot/$name" $out -Force
+}
 if (!$ReuseMedia) { New-StrongholdMedia $PSScriptRoot $Archive }
 $index="$PSScriptRoot/build/packed.tsv"
-if ((Get-FileHash $index).Hash -cne [IO.File]::ReadAllText("$out/Content/catalog.txt").Trim()) { throw 'Media catalog mismatch' }
+$pin=[regex]::Match([IO.File]::ReadAllText("$PSScriptRoot/scripts/delivery.py"),"PLAN='([a-f0-9]{64})'").Groups[1].Value
+if ((Get-FileHash $index).Hash -ne $pin) { throw 'Catalog does not match the pinned media release.' }
+if ((Compare-Object ([IO.File]::ReadAllLines("$PSScriptRoot/build/media.tsv")) ([IO.File]::ReadAllLines($index) | Where-Object { ! $_.StartsWith('@') }) -SyncWindow 0 -CaseSensitive)) {
+    throw 'Media inventory mismatch.'
+}
 $files=[IO.Directory]::GetFiles($site,'*',[IO.SearchOption]::AllDirectories)
 [Array]::Sort($files,[StringComparer]::Ordinal)
 [Microsoft.CodeAnalysis.ResourceDescription[]]$resources=@(

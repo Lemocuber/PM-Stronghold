@@ -16,48 +16,52 @@ code and test fixtures. Playing through PM requires the installed PM mod.
 
 ## Play
 
-1. Close Probably Stolen. Extract **Stronghold-Windows-1.0.0.zip** into a temporary
-   directory. Keep `Install-Stronghold.ps1` beside `Stronghold-1.0.0.zip`. Run
-   the script from PowerShell in that directory. If Steam library
-   detection fails, supply `-GameDir` with the folder containing Probably Stolen.exe.
-
-   ```powershell
-   .\Install-Stronghold.ps1
-   ```
-
-2. In the game's Mods menu enable **Probably Multiplayer** and **卫戍协议 |
-   Stronghold Protocol**. Review the network and Steam capabilities and restart.
-   The older Surface test mod is unnecessary.
-3. **F6** or the **Stronghold** main-menu button opens the local command
-   center. Pick a revision, edit loadouts and view records. Back or F6 closes it.
-   This screen works without a Party connection.
-4. When the Stronghold service is provisioned on a PM route, use **PM Parties**,
-   choose **Stronghold Protocol** and ready up. The room opens directly in
-   Stronghold once the seats connect. Everyone can suggest a revision or
-   difficulty. Changes require unanimous approval and reset confirmations.
-   Solo can also use co-op rules with one seat. Press Start or Ready up.
-5. Play the original briefing, strategy draft and defense. Use the sticker button
+1. For a local build, close Probably Stolen and extract **Stronghold-1.0.0.zip**
+   into the game's `Mods` directory. The manifest belongs at
+   `Mods/Stronghold/manifest.xml`. Replace the previous mod folder as a unit
+   so an old `Content` directory cannot slow down the game's startup checks.
+   No separate installer is required.
+2. Enable **Probably Multiplayer** and **卫戍协议 | Stronghold Protocol**
+   in Mods. Review the network and Steam capabilities and restart.
+3. Press **F6** on the main menu or enter Stronghold from PM Parties. On first
+   use choose **GitHub direct** or **gh-proxy.com** and start the download.
+   The proxy is optional and can see your IP address and requested files.
+   Keep Stronghold open during the download. You can pause, switch
+   sources, or leave and resume later. Completed packs are kept.
+4. **F6** also opens the command center for loadouts, records, guides and settings.
+   Once the files are installed it works offline. Select English under audio
+   settings here to add the English voices later.
+5. On a PM route offering Stronghold, ready up in the Party. The preparation
+   screen shows each member's progress. Wait for everyone or return to the Party.
+   In match setup, anyone can suggest a revision or difficulty. Changes require
+   unanimous approval and reset confirmations. Solo can also use co-op rules with
+   one seat. Press Start or Ready up.
+6. Play the original briefing, strategy draft and defense. Use the sticker button
    for PM reactions. In the shop, click an operator and confirm the purchase.
    Drag a unit from the bench to deploy it. Space toggles Ready. The exit icon
    opens the return confirmation during play. Leaving releases the seat permanently.
 
 Both halves of Seasons 1, 2 and 3 are included. Season 3 Part 2 is the default.
-PM uses the game language for the command center and supplies the language on launch.
-The client has no asset source setting, downloads, repair queue, account login, bot
-seats, AI takeover, spectator entry, reconnects or plugin installation.
+The command center follows the game language. PM supplies the language on launch.
+English and Chinese are the only operator dubs. The mod has no separate accounts,
+bot seats, AI takeover, spectating, reconnects or plugin installation.
 
 ## Files and updates
 
-The installer verifies the pinned client ZIP and puts the six client files, including
-`Stronghold.dll` and the notices, in `Mods/Stronghold`. It puts 446 indexed media
-resources and a catalog in the mod's private data folder under `Media/0.4.2/Content`.
-Both parts are in one download. Media is loaded on demand, with a 64 MiB resource
-cache per view. The mod verifies each resource against the hashes embedded in the DLL.
-The loader still scans and fingerprints the installed mod normally.
+The mod has six files. The embedded browser, simulation code, rules and media
+inventory stay in the DLL. The client downloads only missing game files from
+[the pinned media release](https://github.com/Lemocuber/PM-Stronghold/releases/tag/media-v0.4.2-1).
+No remote code, account, registry URL or separate extraction step is needed.
 
-The download is 1.20 GB. Allow space for a second copy of the client ZIP
-while extracting, about 1.6 GiB for the installed mod and media, and any
-backups you keep. The extracted installer folder can be removed after setup.
+| Game files | Transfer | Private storage |
+| --- | ---: | ---: |
+| Base with Chinese voices | 697.2 MB | 1,161.1 MB |
+| Optional English voices | 92.7 MB | 100.0 MB |
+| Both | 789.9 MB | 1,261.1 MB |
+
+Chinese lines cover missing English recordings. English is preselected for
+English players and existing English voice choices. Toggling the download
+does not change the interface language. Sizes use decimal MB.
 
 The private folder on Windows is
 
@@ -70,16 +74,16 @@ The private folder on Windows is
 - Exports create timestamped files in `export/`. To import, put a JSON export
   in `import/` as `loadout.json`, `ownership.json`, `diy.json` or `records.json`
   and use the matching import control. The page only has access to these fixed slots.
-- If the media or client is incomplete, close the game and run the matching
-  installer again. It compares existing media with every entry in the release
-  and reuses identical packs. It keeps the previous mod in the game's
-  `ModBackups` folder. If any content needs replacing, it backs up the previous
-  media under `Media/backup-*`.
-- To uninstall, disable the mod and exit the game. Remove `Mods/Stronghold`
-  and its private `Media` folder. Keep `profile-v1.json` for a later installation.
-- The inner ZIP is also a complete mod folder for staging. Placing all media
-  inside the mod folder increases the game's synchronous startup checks. Use the
-  Windows installer for local play.
+- Game files live under `Media/media-v0.4.2-1/Content`. Press **Shift+F6** on
+  the main menu for a full verification. Missing or damaged packs can be
+  downloaded again. A normal start checks the inventory and verifies each
+  pack when read. The browser keeps up to 64 MiB of recently used packs.
+- Old development installs with `Media/0.4.2` use a different inventory.
+  After the new client works, that old folder may be removed with the game
+  closed. The mod leaves old installs and backups untouched.
+- To uninstall a local copy, disable the mod and exit the game. Remove
+  `Mods/Stronghold` and its private `Media` folder. Keep `profile-v1.json`
+  to preserve settings and records.
 
 ## Service
 
@@ -95,7 +99,7 @@ Supply `PARTY_TOKEN_FILE` as an owner-only regular file owned by the service use
 containing 64 lowercase hexadecimal characters. Set `PARTY_BIND` and `PARTY_PORT`.
 The local defaults are `127.0.0.1` and `19347`. Keep the authenticated control
 endpoint `/operate` private. Expose only `/play` to players over WSS. Gameplay protocol
-2 requires provider `lemocuber_stronghold` and ID `stronghold`. The service needs
+3 requires provider `lemocuber_stronghold` and ID `stronghold`. The service needs
 no database, asset host or writable runtime files. SIGINT and SIGTERM end active
 rounds and close workers. A restart loses in-memory matches. No scores are sent to PM.
 
@@ -120,14 +124,13 @@ private deployment notes. To package the service, supply a catalog image under
 4,000,000 bytes at `art/stronghold-1.0.0.png`, as named in `pm/catalog.json`.
 The client build does not need the catalog image.
 
-With the corresponding source ZIP, place the matching inner client ZIP one
-directory above its extracted source folder. Reconstruct the media from that ZIP.
+The corresponding source ZIP includes the original browser and game code,
+media inventory and pinned transfer plan. You can build the client from that
+ZIP with `-ReuseMedia` without staging any media. To run the optional media
+checks and browser preview, place the matching 25 release files together and
+run `python3 scripts/delivery.py PATH_TO_PARTS --restore --loose`.
 
-```sh
-python3 scripts/prepare.py --client ../Stronghold-1.0.0.zip
-```
-
-Alternatively, place the supplied full v0.4.2 release at
+For a Git checkout, place the supplied full v0.4.2 release at
 `.local/asset-resource/Stronghold-Protocol-v0.4.2.zip` and run
 `python3 scripts/prepare.py`. The pinned input SHA-256 is
 `05266fd656c7b1fe8f43faddf60480293d34e170576b3deb87faf447a4f4def3`.
@@ -148,25 +151,29 @@ $env:PROBABLY_STOLEN_GAME_DIR = 'D:\Apps\Steam\steamapps\common\Probably Stolen'
 .\build.ps1
 ```
 
-The build checks all original names, lengths, digests and resource round trips,
-embeds the site, compiles against the game, checks ModScanner capabilities,
-then verifies every client ZIP entry. `-CheckOnly` skips packaging and
-`-ReuseMedia` reuses an existing staged catalog. `-Install` also installs the
-verified build when the game is closed. The raw upstream ZIP is needed only
-for creating a fresh corresponding-source archive with `scripts/source.py`.
+The build verifies names, lengths, digests and resource round trips,
+embeds the site and transfer plan, compiles against the game, checks
+ModScanner capabilities and verifies every client ZIP entry. `-CheckOnly`
+skips packaging. `-ReuseMedia` uses the staged inventory. For development
+only, `-Install` updates the local mod with the game closed and backs up the
+previous mod. It never writes to the player's media or profile.
 
-Create the Windows download after the PowerShell build. To cut a fresh release
-from the original archive, also create the matching source ZIP and checksum list.
-Use a reviewed Git checkout for packaging. The source packager selects tracked
-project files and reads their working copies. An extracted source release uses
-its bundled `SOURCE-FILES.txt` inventory. Keep local integration scripts and
-deployment settings outside these inputs.
+A fresh build writes 25 versioned release parts under `build/downloads`.
+Run the following commands to verify those parts, prepare the matching source
+ZIP and write checksums. Source packaging uses the original archive and the
+working copies of Git-tracked files. An extracted release uses its bundled
+`SOURCE-FILES.txt` inventory. Keep private integration and deployment settings
+outside those inputs.
 
 ```sh
-python3 scripts/windows.py
+python3 scripts/delivery.py
 python3 scripts/source.py
 python3 scripts/checksums.py
 ```
+
+Keep published parts immutable. A changed media inventory needs a fresh tag,
+a matching plan digest and a new client. Upload the parts with
+`MEDIA-SHA256SUMS` and the notices. Check all remote digests before publication.
 
 ## Checks
 
@@ -192,12 +199,18 @@ python3 scripts/checksums.py
   Mono process. Supply `-Python` for a Windows Python executable and `-Folder`
   for the candidate mod directory. `-ContentRoot` tests the compiled media reader.
   Use `-Party` on the small installed mod directory for a loopback match in Mono.
-- `tests/installed.ps1` verifies the outer download and compares all 453 client
-  entries with the installed copy. `tests/tls.ps1` exercises the DLL's TLS
-  callback with a temporary in-memory certificate on loopback. Tests that
-  launch a server in Windows accept `-Node` for a Windows Node.js executable.
-- `tests/installer.ps1` tests the installer on a temporary directory of tiny
-  text files, including code-only updates, missing packs and same-size changes.
+- Add `-Downloads` to `tests/loader.ps1` to verify all local release parts,
+  corruption, retry, resume, cache reuse and repair in Mono. The separate
+  `tests/download.ps1` checks an actual scene pack through both public HTTPS
+  routes using the built DLL and Windows .NET.
+- `node tests/download.cjs` checks both languages, the Party wait screen,
+  source selection, pause and retry in muted Chromium with simulated loader
+  messages and a local Party service.
+- `tests/installed.ps1` compares all six client files with a local install.
+  `tests/installer.ps1` exercises the optional developer helper with temporary
+  text fixtures. `tests/tls.ps1` checks the Party TLS callback with a
+  temporary in-memory certificate on loopback. Tests that launch a server
+  on Windows accept `-Node` for a Windows Node.js executable.
 - `tests/surface.ps1` drives the built DLL in Steam HTML Surface with the game
   closed. Pass `-Offline` for the command center or `-Finish` to continue
   through settlement and return. Steam may briefly display

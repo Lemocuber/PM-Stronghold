@@ -34,7 +34,7 @@ public static class Native
                 workers.Add(Task.Run(()=>op(cancel.Token)));
                 return true;
             };
-            Func<string,byte[]> file=path=>File.ReadAllBytes(Path.Combine(folder,path));
+            Func<string,byte[]> file=path=>File.ReadAllBytes(Path.Combine(root,"build/cache",path));
             var boot=new { type="boot",offline,lang,name="Night Watch",code="NORTH",prefs=new JObject { ["sp.pref.settings"]=new JObject {
                 ["muted"]=true,["bgm"]=0,["sfx"]=0,["voice"]=0
             }.ToString() } };
@@ -99,6 +99,7 @@ public static class Native
                     }
                     if ((string)p["type"]=="offline") throw new Exception("Disconnected");
                     if ((string)p["type"]=="connected") continue;
+                    if ((string)p["type"]=="welcome") Call(link,"Send",new {type="media",stage="ready",percent=100});
                     if ((string)p["data"]?["t"]=="m.public") {
                         round=(int)p["data"]["round"];string nextPhase=(string)p["data"]["phase"];
                         if(phase!=nextPhase) { phase=nextPhase;Console.WriteLine("Phase "+phase);next=now+1.9; }

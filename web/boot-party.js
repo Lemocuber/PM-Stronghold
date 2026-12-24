@@ -1,3 +1,4 @@
+import { mediaScreen } from '/download.js';
 // The browser sees only a private per-view loopback URL and sanitized game packets.
 // PM admission and certificate verification stay in C#.
 const key=location.pathname.split('/')[1];
@@ -77,11 +78,14 @@ function transfer(kind,value) {
   });
 }
 function receive(p) {
-  if (p.type==='game') {
+  if (p.type==='media' || p.type==='progress') {
+    downloads?.update(p);
+  } else if (p.type==='game') {
+    downloads?.admitted();
     if (!socket?.accepting) {gameQueue.push(p);return;}
     socket.onmessage({data:JSON.stringify(p.data)});
   } else if (p.type==='welcome') {
-    window.party.me=p;
+    window.party.me=p;downloads?.roster(p);
   } else if (p.type==='transfer' && p.seq===seq) {
     waiting?.(p);
   } else if (p.type==='profile-error') {
@@ -110,7 +114,11 @@ function flushPrefs() {
   dirty.clear();
   queue.unshift({type:'save',prefs});
 }
-window.party={...boot,prefs:undefined,Socket,text,send,transfer,exit(){
+window.party={...boot,prefs:undefined,Socket,text,send,transfer,english:!boot.media,
+  getEnglish(select){
+    if (!boot.offline) return notify(text('stronghold.media.later'));
+    downloads?.extra(select);
+  },exit(){
   if (leaving) return;
   leaving=true;flushPrefs();send({type:'return'});
 }};
@@ -130,5 +138,22 @@ async function pump() {
     document.title='PM_FAILED';
   }
 }
+const downloads=boot.media?mediaScreen(window.party):null;
 void pump();
-import('/js/main.js').catch(e=>{console.error(e); document.title='PM_FAILED';});
+async function launch() {
+  if (downloads) await downloads.ready;
+  if (stopped || leaving) return;
+  const fonts=document.createElement('link');
+  fonts.rel='stylesheet';fonts.href='/fonts/fonts.css';document.head.append(fonts);
+  try {
+    const settings=JSON.parse(localStorage.getItem('sp.pref.settings')||'{}');
+    if (!window.party.english) {
+      settings.voiceLang='cn';
+      for (const [id,lang] of Object.entries(settings.voiceOverrides||{}))
+        if (lang==='en') delete settings.voiceOverrides[id];
+    } else if (settings.voiceLang==null) settings.voiceLang=boot.lang==='en'?'en':'cn';
+    localStorage.setItem('sp.pref.settings',JSON.stringify(settings));
+  } catch { /* Store initialization also handles invalid local preferences. */ }
+  await import('/js/main.js');
+}
+launch().catch(e=>{console.error(e); document.title='PM_FAILED';});
