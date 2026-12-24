@@ -34,6 +34,8 @@ public static class LoaderCheck
                 Print(scan.Error+" "+string.Join(", ",scan.HardFlags));
                 return 3;
             }
+            Stronghold.Entry.CheckRegistration();
+            Print("Party proof, private launch, wake filtering, rematch and cleanup passed");
             // Optional release-only check of the compiled media reader. This
             // never instantiates IMod, touches a profile, or starts Steam.
             string packaged=Environment.GetEnvironmentVariable("PM_TEST_CONTENT_ROOT");

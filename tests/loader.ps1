@@ -9,7 +9,9 @@ Add-Type -Path "$PSHOME/Microsoft.CodeAnalysis.CSharp.dll"
 [Microsoft.CodeAnalysis.MetadataReference[]]$refs=foreach ($lib in Get-ChildItem "$managed/*.dll") {
     [Microsoft.CodeAnalysis.MetadataReference]::CreateFromFile($lib.FullName)
 }
-[Microsoft.CodeAnalysis.SyntaxTree[]]$trees=foreach ($file in 'LoaderCheck.cs','TransportCheck.cs','MediaCheck.cs','../src/Library.cs','../src/MediaSource.cs','../src/MediaInstall.cs','../src/MediaSession.cs') {
+[Microsoft.CodeAnalysis.SyntaxTree[]]$trees=foreach ($file in 'LoaderCheck.cs','TransportCheck.cs','MediaCheck.cs',
+    'RegistrationCheck.cs','../src/PartyRegistration.cs',
+    '../src/Library.cs','../src/MediaSource.cs','../src/MediaInstall.cs','../src/MediaSession.cs') {
     [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText("$PSScriptRoot/$file"))
 }
 $options=[Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new([Microsoft.CodeAnalysis.OutputKind]::ConsoleApplication)

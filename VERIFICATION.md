@@ -1,5 +1,25 @@
 # Stronghold Protocol 1.0.0 verification
 
+## Unified Party registration
+
+On 2026-12-25 the installed client ran with Probably Multiplayer dev 3.0.3
+on Probably Stolen 102-REV2. Both clients kept their original permissions.
+The earlier integration could log registration before PM tried to retrieve
+the launch service. The loader then rejected the lookup because the
+embedded browser requires Steam access. This client waits for PM to confirm
+the provider and claims commands privately.
+
+| Check | Observed result |
+| --- | --- |
+| Installed client | All six files matched the ZIP. Mono took 1.27 seconds to fingerprint and 0.43 seconds to scan. It reported only network and Steam. |
+| Registration | Synthetic tests covered a rejected proof, a pending launch, unrelated notifications, stop, rematch, offline menu preservation and listener cleanup. The actual client DLLs also passed a separate loader check for registration and command delivery. |
+| Transport | The installed client rejected the test certificate, joined over WSS with the expected certificate, entered the briefing and returned. Both hosted dev routes passed synthetic two-seat checks. |
+| In-game solo | The Party picker recognized Stronghold. Ready launched the waiting room, which showed the PM skin and both sticker pages. A sticker appeared on the player card. Returning cleared Ready. A second launch in the same room reached strategy selection and returned to PM. |
+
+This native run used an existing media cache and one player. A full first
+download, animation timing, multiplayer across independent game clients
+and a full hosted match through settlement remain to be verified.
+
 ## Seasonal lobby and Party room
 
 Local tests on 2026-12-25 used synthetic players and temporary profiles.
@@ -13,8 +33,8 @@ Local tests on 2026-12-25 used synthetic players and temporary profiles.
 | Steam HTML Surface | A muted standalone run opened the Chinese lobby and loadout. A local English Party entered the briefing and draft, bought operators, submitted a client combat result and reached round two. |
 | Mono | The staged client took 1.29 seconds to fingerprint and 0.49 seconds to scan. The reader rejected missing and damaged packs. The transport entered a local briefing and returned. |
 
-The browser fixtures show initials and sticker IDs. Actual PM skin artwork
-and sticker animation still need a live in-game Party check.
+The browser fixtures show initials and sticker IDs. The native check above
+also verified the placement of PM artwork.
 
 ## Media delivery build
 
@@ -89,16 +109,10 @@ The updated installer, loader scan, Mono connection and full Steam browser
 match were checked again on the final build. Some Chinese lettering is part
 of the original artwork and remains visible in the English UI.
 
-## Still to check in hosted play
+## Remaining multiplayer checks
 
-1. Confirm that the registered mode appears in the bilingual catalog with its artwork.
-2. Verify Ready and authenticated admission to the hosted game.
-3. Join with independent game clients. Check modal focus, a real PM sticker
-   and avatar, play through settlement, return individually to the same
-   room and launch again.
-4. Disconnect one client mid-round and confirm that the other can continue.
-   Check a normal shutdown and a failed admission on the configured host.
-
-The local runs do not establish live route availability, production capacity,
-Workshop installation performance, visual correctness of every animation or
-completion of every stage and boss. No hosted registration or Workshop listing was made.
+With independent game clients, check portrait sync, sticker animation,
+individual return, a player disconnect while the other stays in play,
+settlement and a rematch. Also exercise a failed admission on the dev host.
+The dev checks do not establish production capacity, Workshop installation
+performance or completion of every stage and boss.

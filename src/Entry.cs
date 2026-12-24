@@ -11,7 +11,6 @@ public sealed partial class Entry : IMod
     internal const string Id = "lemocuber_stronghold", Mode = "stronghold";
     internal static ModLog Log;
     private bool enabled;
-    private Action unregister;
     private GameObject root;
     private Desk desk;
     private MediaSession media;
@@ -26,20 +25,15 @@ public sealed partial class Entry : IMod
 
     private void Register()
     {
-        if (!enabled || unregister != null) return;
-        try {
-            ModHelper.Expose(Id,"party-mode",Tuple.Create(PartyLink.GameplayProtocol,
-                (Action<JObject,RemoteCertificateValidationCallback,Action<GameObject>,Action>)Launch,
-                (Action)Stop));
-            unregister = (Action)ModReflect.CallStatic("ProbablyMultiplayer.PartyRegistry","Register",Id,Mode);
-            Log.Log("Registered Stronghold with Probably Multiplayer.");
-        } catch (Exception e) { Log.Warning("Party registration failed: "+e.GetType().Name); }
+        if (!enabled || media!=null) return;
         media=new MediaSession(work=>ModHelper.RunInBackground(Id,work),MediaSource.Fetch,
             ()=>ModHelper.ListModDataFiles(Id),(path,write)=>{
                 if (write==null) return ModHelper.ReadModDataFileBytes(Id,path);
                 ModHelper.WriteModDataFileBytes(Id,path,write);
                 return null;
             });
+        // A launch may already be waiting when the registration is confirmed.
+        RegisterParty();
         ModHelper.StartCoroutine(Id,MenuLoop());
         StartLocalChecks();
     }
@@ -93,9 +87,8 @@ public sealed partial class Entry : IMod
     {
         enabled = false;
         ClearMenu();
-        try { unregister?.Invoke(); }
+        try { UnregisterParty(); }
         finally {
-            unregister = null;
             try { Stop(); }
             finally { media?.Dispose(); media=null; }
         }

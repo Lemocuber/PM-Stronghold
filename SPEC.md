@@ -41,6 +41,23 @@ invalidate the completion record for the next launch.
 
 ## Play
 
+### Party registration
+
+On the first main-thread update, Stronghold subscribes to PM's wake
+notifications and registers its provider, mode and gameplay protocol with
+the PM 3.0.3 dev client. Stronghold sends only PM's challenge on its
+loader-verified proof channel. It checks whether PM accepted the proof
+before using the private handle.
+
+Stronghold claims pending commands on registration and when PM sends
+a wake for this provider. The broadcast carries only the provider ID.
+Launch data, the one-use ticket, certificate validator and callbacks stay
+on the private call. Stop closes the active Party view. Disabling the mod
+removes the listener and releases the handle. The client still declares
+network and Steam for its gameplay connection and Steam HTML Surface.
+
+### Lobby and matches
+
 - **Seasonal lobby** opens through the main-menu button or F6. Choose a
   revision and operator portrait, prepare a loadout, view the guide, review
   records or edit settings. The lobby works offline. The Party owns joining

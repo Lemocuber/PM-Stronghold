@@ -12,7 +12,9 @@ simulation. PM provides the room, identities, access tickets, stickers and retur
 
 This repository covers the open-source Stronghold port. Probably Multiplayer
 is a separate closed-source mod. The build and local tests use Stronghold's own
-code and test fixtures. Playing through PM requires the installed PM mod.
+code and test fixtures. This dev client needs the Party API in **Probably
+Multiplayer dev 3.0.3**. PM 3.0.1 and 3.0.2 can show the mode as missing
+even when the game has loaded Stronghold.
 
 ## Play
 
@@ -21,7 +23,7 @@ code and test fixtures. Playing through PM requires the installed PM mod.
    `Mods/Stronghold/manifest.xml`. Replace the previous mod folder as a unit
    so an old `Content` directory cannot slow down the game's startup checks.
    No separate installer is required.
-2. Enable **Probably Multiplayer** and **卫戍协议 | Stronghold Protocol**
+2. Use matching dev builds. Enable **Probably Multiplayer** and **卫戍协议 | Stronghold Protocol**
    in Mods. Review the network and Steam capabilities and restart.
 3. Press **F6** on the main menu or enter Stronghold from PM Parties. On first
    use choose **GitHub direct** or **gh-proxy.com** and start the download.
@@ -105,8 +107,11 @@ endpoint `/operate` private. Expose only `/play` to players over WSS. Gameplay p
 no database, asset host or writable runtime files. SIGINT and SIGTERM end active
 rounds and close workers. A restart loses in-memory matches. No scores are sent to PM.
 
-Hosted play requires registration in the PM Party catalog. Installing a
-local copy lets you open the command center independently.
+Hosted play requires registration in the PM Party catalog. The game log
+prints `Stronghold Party registration confirmed.` only after PM verifies
+the provider. If the mode appears to be missing, check the PM build and
+that log entry before troubleshooting the media cache. F6 opens the
+seasonal lobby independently.
 
 ## Branches
 
@@ -200,7 +205,9 @@ a matching plan digest and a new client. Upload the parts with
 - `python3 tests/packaging.py` checks the public catalog and source package
   boundaries with temporary fixtures.
 - `tests/loader.ps1` runs the public game fingerprint and scan in an isolated
-  Mono process. Supply `-Python` for a Windows Python executable and `-Folder`
+  Mono process. It also tests the client registration code against a synthetic
+  Party API, including rejected proof, launch, stop, rematch and shutdown.
+  Supply `-Python` for a Windows Python executable and `-Folder`
   for the candidate mod directory. `-ContentRoot` tests the compiled media reader.
   Use `-Party` on the small installed mod directory for a loopback match in Mono.
 - Add `-Downloads` to `tests/loader.ps1` to verify all local release parts,
